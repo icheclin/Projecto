@@ -8,8 +8,7 @@ import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +16,7 @@ import java.util.Map;
 public class HeistPanel {
     private final HeistPresentationController ctrl;
     private JPanel root;
-    private JComboBox comboBox1;
+    private JComboBox criterionCombo;
     private JCheckBox añadirFallidasCheckBox;
     private JButton planearGolpeButton;
     private JButton autoAsignarButton;
@@ -40,6 +39,8 @@ public class HeistPanel {
             "FAILED", "Fallida",
             "COMPLETED", "Completada");
 
+    private static final Map<String, String> CRITERION_TEXT = Map.of("DEFAULT", "Por defecto", "LOOT", "Botín");
+
     public HeistPanel(HeistPresentationController hpc) {
         this.ctrl = hpc;
         modeloMisiones = new DefaultListModel<>();
@@ -52,13 +53,9 @@ public class HeistPanel {
         rolePanel.setLayout(new BoxLayout(rolePanel, BoxLayout.Y_AXIS));
         assignedPanel.setLayout(new BoxLayout(assignedPanel, BoxLayout.Y_AXIS));
         assignButton.addActionListener(e -> asignar());
-        //modeloMisiones.addElement(Map.of("name", "Prueba"));
-
-        añadirFallidasCheckBox.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent event) {
-                loadMisions();
-            }
-        });
+        for (String c : ctrl.getCriterionNames())
+            criterionCombo.addItem(CRITERION_TEXT.getOrDefault(c, c));
+        criterionCombo.addActionListener(e -> ctrl.setCriterion(criterionCombo.getSelectedIndex()));
 
         listaMisiones.setCellRenderer(new DefaultListCellRenderer() {
             @Override
@@ -78,12 +75,12 @@ public class HeistPanel {
             }
         });
 
+        autoAsignarButton.addActionListener(e -> autoAsignar());
     }
 
     public void loadMisions() {
-        boolean incluirFallidas = añadirFallidasCheckBox.isSelected();
         modeloMisiones.clear();
-        for (Map<String, String> m : ctrl.getLaunchableMissions(incluirFallidas)) {
+        for (Map<String, String> m : ctrl.getLaunchableMissions(true)) {
             modeloMisiones.addElement(m);
         }
     }
@@ -91,18 +88,17 @@ public class HeistPanel {
     private void showDetail() {
         Map<String, String> m = listaMisiones.getSelectedValue();
         detailPanel.setVisible(m != null);
-        if (m == null && splitPane.getDividerLocation() > splitPane.getWidth() * 0.9) {
-            return;
-        } else {
-            splitPane.setDividerLocation(0.5);
+        if (m == null) return;
+        if (splitPane.getDividerLocation() > splitPane.getWidth() * 0.9) {
+            splitPane.setDividerLocation(0.5);   // solo si el divisor estaba pegado al borde
         }
-        int a = splitPane.getDividerLocation();
-        NameLbl.setText(m.get("name"));
-        //TODO Mirar lo de numeros grandes
+        String mision = m.get("name");
+        NameLbl.setText(mision);
         BountyLbl.setText(m.get("loot"));
         StatusLbl.setText(STATUS_TEXT.getOrDefault(m.get("status"), m.get("status")));
-        SuccessLbl.setText(m.get("failureProb"));
+        SuccessLbl.setText(String.format("%.1f %%", ctrl.getSuccessProbability(mision) * 100));
         TriesLbl.setText(m.get("attempts"));
+        refrescarAsignacion(m);
     }
 
     private void refrescarAsignacion(Map<String, String> m) {
@@ -125,6 +121,8 @@ public class HeistPanel {
             JButton quitar = new JButton("Quitar");
             quitar.addActionListener(ev -> desasignar(mision, secuaz));
             fila.add(quitar);
+            fila.setAlignmentX(Component.LEFT_ALIGNMENT);
+            fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, fila.getPreferredSize().height));
             assignedPanel.add(fila);
         }
 
@@ -147,6 +145,82 @@ public class HeistPanel {
         return res;
     }
 
+    private void asignar() {
+        Map<String, String> m = listaMisiones.getSelectedValue();
+        if (m == null) return;
+        String mision = m.get("name");
+
+        List<String> roles = new ArrayList<>();
+        ctrl.getRemainingRoles(mision).forEach((rol, libres) -> {
+            if (libres > 0) roles.add(rol);
+        });
+        if (roles.isEmpty()) {
+            JOptionPane.showMessageDialog(root, "La misión ya tiene el equipo completo.");
+            return;
+        }
+        List<Map<String, String>> secuaces = ctrl.getActiveHenchmen();
+        if (secuaces.isEmpty()) {
+            JOptionPane.showMessageDialog(root, "No hay secuaces activos.");
+            return;
+        }
+
+        AssignDialog d = new AssignDialog(SwingUtilities.getWindowAncestor(root));
+        d.setRoles(roles);
+        d.setHenchmen(secuaces);
+        d.open();
+        if (!d.isAccepted()) return;
+
+        try {
+            ctrl.assignManual(mision, d.getHenchman(), d.getRole());
+            showDetail();
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(root, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void desasignar(String mision, String secuaz) {
+        try {
+            ctrl.unassignManual(mision, secuaz);
+            showDetail();
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(root, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void autoAsignar() {
+        List<Map<String, String>> misiones = ctrl.getLaunchableMissions(añadirFallidasCheckBox.isSelected());
+        List<Map<String, String>> secuaces = ctrl.getActiveHenchmen();
+        if (misiones.isEmpty() || secuaces.isEmpty()) {
+            JOptionPane.showMessageDialog(root, "Hacen falta misiones lanzables y secuaces activos.");
+            return;
+        }
+
+        AutoAssignDialog d = new AutoAssignDialog(SwingUtilities.getWindowAncestor(root));
+        d.setMissions(misiones);
+        d.setHenchmen(secuaces);
+        d.open();
+        if (!d.isAccepted()) return;
+
+        List<String> elegidas = d.getSelectedMissions();
+        try {
+            ctrl.proposeAutomatic(elegidas, d.getSelectedHenchmen());
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(root, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            showDetail();
+            return;
+        }
+        showDetail();   // refresca contadores, asignados y probabilidad de la misión seleccionada
+
+        // el enunciado pide avisar de las misiones que no se han podido dotar de personal
+        List<String> sinEquipo = new ArrayList<>();
+        for (String m : elegidas) {
+            if (ctrl.getAssignments(m).isEmpty()) sinEquipo.add(m);
+        }
+        if (!sinEquipo.isEmpty()) {
+            JOptionPane.showMessageDialog(root, "Personal insuficiente para: " + String.join(", ", sinEquipo),
+                    "Aviso", JOptionPane.WARNING_MESSAGE);
+        }
+    }
     {
 // GUI initializer generated by IntelliJ IDEA GUI Designer
 // >>> IMPORTANT!! <<<
@@ -176,8 +250,8 @@ public class HeistPanel {
         añadirFallidasCheckBox = new JCheckBox();
         añadirFallidasCheckBox.setText("Añadir Fallidas");
         panel2.add(añadirFallidasCheckBox);
-        comboBox1 = new JComboBox();
-        panel2.add(comboBox1);
+        criterionCombo = new JComboBox();
+        panel2.add(criterionCombo);
         final Spacer spacer1 = new Spacer();
         panel1.add(spacer1);
         final JPanel panel3 = new JPanel();
@@ -195,7 +269,7 @@ public class HeistPanel {
         splitPane = new JSplitPane();
         root.add(splitPane, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, new Dimension(200, 200), null, 0, false));
         detailPanel = new JPanel();
-        detailPanel.setLayout(new GridLayoutManager(4, 1, new Insets(0, 0, 0, 0), -1, -1));
+        detailPanel.setLayout(new GridLayoutManager(5, 1, new Insets(0, 0, 0, 0), -1, -1));
         detailPanel.setEnabled(true);
         splitPane.setRightComponent(detailPanel);
         final JPanel panel5 = new JPanel();
@@ -242,6 +316,8 @@ public class HeistPanel {
         assignButton = new JButton();
         assignButton.setText("Asignar Secuaz");
         detailPanel.add(assignButton, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final Spacer spacer2 = new Spacer();
+        detailPanel.add(spacer2, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
         final JScrollPane scrollPane2 = new JScrollPane();
         splitPane.setLeftComponent(scrollPane2);
         listaMisiones = new JList();
@@ -262,11 +338,4 @@ public class HeistPanel {
     public JPanel getRoot() {
         return root;
     }
-
-    /*
-    public static void main(String[] args) {
-
-        SwingUtilities.invokeLater(() -> new HeistPanel().setVisible(true));
-    }
-*/
 }

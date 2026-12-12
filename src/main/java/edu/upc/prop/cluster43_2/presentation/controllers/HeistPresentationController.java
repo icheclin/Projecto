@@ -31,7 +31,10 @@ public class HeistPresentationController {
     public void unassignManual(String mision, String secuaz) {
         domainCtrl.unassignManual(mision, secuaz);
     }
-
+    public void setCriterion(int index)     { domainCtrl.setCriterion(index); }
+    public void proposeAutomatic(List<String> missions, List<String> henchmen) {
+        domainCtrl.proposeAutomatic(missions, henchmen);
+    }
     // ===============================================================
     //                            Getters
     // ===============================================================
@@ -48,6 +51,7 @@ public class HeistPresentationController {
     public List<Map<String, String>> getAssignments(String mission) { return domainCtrl.getAssignments(mission); }
     public Map<String, Integer> getRemainingRoles(String mission)   { return domainCtrl.getRemainingRoles(mission); }
     public double getSuccessProbability(String mission)             { return domainCtrl.getSuccessProbability(mission); }
+    public List<String> getCriterionNames() { return domainCtrl.getCriterionNames(); }
     public JComponent getPanel() {
         return view.getRoot();
     }

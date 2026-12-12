@@ -1,5 +1,6 @@
 package edu.upc.prop.cluster43_2.domain.controllers;
 
+import edu.upc.prop.cluster43_2.domain.algorithms.Criterion;
 import edu.upc.prop.cluster43_2.domain.exceptions.AlreadyExistsException;
 import edu.upc.prop.cluster43_2.domain.exceptions.FileFormatException;
 import edu.upc.prop.cluster43_2.domain.exceptions.InvalidDataException;
@@ -193,6 +194,11 @@ public class DomainController {
         return a == null ? 0.0 : a.successProbability();
     }
 
+    public List<String> getCriterionNames() {
+        List<String> res = new ArrayList<>();
+        for (Criterion c : Criterion.values()) res.add(c.name());
+        return res;
+    }
     public List<String> getHistory(){
         List<Round> lr = hc.getHistory();
         int size = lr.size();
