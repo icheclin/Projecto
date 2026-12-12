@@ -159,6 +159,40 @@ public class DomainController {
         return list;
     }
 
+    public List<Map<String, String>> getAssignments(String mission) {
+        List<Map<String, String>> res = new ArrayList<>();
+        Attempt a = hc.getPendingAttempt(mission);
+        if (a == null) return res;
+        for (Map.Entry<Henchman, Role> e : a.getAssignments().entrySet()) {
+            Map<String, String> info = new LinkedHashMap<>();
+            info.put("henchman", e.getKey().getName());
+            info.put("role", e.getValue().name());
+            info.put("specialist", String.valueOf(e.getKey().isSpecialistIn(e.getValue())));
+            res.add(info);
+        }
+        return res;
+    }
+
+    public Map<String, Integer> getRemainingRoles(String mission) {
+        Attempt a = hc.getPendingAttempt(mission);
+        Map<Role, Integer> remaining;
+        if (a!=null){
+            remaining = a.getRemainingAssignments();
+        }else{
+            remaining = mc.getMission(mission).getRequiredRoles();
+        }
+        Map<String, Integer> res = new LinkedHashMap<>();
+        for (Map.Entry<Role, Integer> e : remaining.entrySet()) {
+            res.put(e.getKey().name(), e.getValue());
+        }
+        return res;
+    }
+
+    public double getSuccessProbability(String mission) {
+        Attempt a = hc.getPendingAttempt(mission);
+        return a == null ? 0.0 : a.successProbability();
+    }
+
     public List<String> getHistory(){
         List<Round> lr = hc.getHistory();
         int size = lr.size();

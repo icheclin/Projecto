@@ -120,7 +120,7 @@ public class HeistController {
         }
         Henchman h = henchmanController.getHenchman(henchman);
         if(assignedHenchman.containsKey(h.getName())){
-            throw new InvalidStateException("El secuaz "+h.getName()+" ya ha sido asignado anteriormente");
+            throw new InvalidStateException("El secuaz " + h.getName() + " ya ha sido asignado a la misión " + assignedHenchman.get(h.getName()));
         }
         Role r = Role.parse(role);
         if(!h.isSpecialistIn(r)){
@@ -279,6 +279,17 @@ public class HeistController {
      */
     public List<Attempt> getPendingTeams(){
         return pendingAttempts.values().stream().toList();
+    }
+
+    /**
+     * Devuelve el intento pendiente de una mision.
+     * @param mission Nombre de la mision
+     * @return El intento pendiente, o null si todavia no tiene secuaces asignados
+     * @throws edu.upc.prop.cluster43_2.domain.exceptions.NotFoundException si la mision no existe
+     */
+    public Attempt getPendingAttempt(String mission) {
+        Mission m = missionController.getMission(mission);
+        return pendingAttempts.get(m.getName());
     }
 
     /**

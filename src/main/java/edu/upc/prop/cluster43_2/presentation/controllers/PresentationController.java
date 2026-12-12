@@ -59,6 +59,7 @@ public class PresentationController {
     }
 
     public void manageHeist() {
+        heistPresentationCtrl.update();
         view.show("heist");
     }
 

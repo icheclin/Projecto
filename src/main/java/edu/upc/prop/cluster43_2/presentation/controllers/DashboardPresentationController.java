@@ -3,7 +3,7 @@ import edu.upc.prop.cluster43_2.domain.controllers.DomainController;
 import edu.upc.prop.cluster43_2.presentation.ui.DashboardPanel;
 
 import javax.swing.*;
-
+import java.util.List;
 import java.util.Map;
 
 public class DashboardPresentationController {
@@ -66,7 +66,8 @@ public class DashboardPresentationController {
     }
 
     public void updateNextHeist() {
-        view.updateNextHeist(domainCtrl.planHeists().getFirst());
+        List<String> plan = domainCtrl.planHeists();
+        view.updateNextHeist(plan.isEmpty() ? null : plan.getFirst());
     }
 
     public void updateRankings(int n){
