@@ -1,0 +1,8 @@
+Descripcion:
+Directorio que contiene la capa de dominio, organizada en subcarpetas.
+
+Ficheros:
+- algorithms: Carpeta que contiene los codigos de los algoritmos.
+- controllers: Carpeta que contiene los codigos de los controladores.
+- exceptions: Carpeta que contiene las excepciones propias del dominio.
+- model: Carpeta que contiene las clases del modelo del dominio.

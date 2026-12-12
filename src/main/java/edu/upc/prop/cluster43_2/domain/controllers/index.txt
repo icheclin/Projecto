@@ -1,0 +1,8 @@
+Descripcion:
+Directorio que contiene todos los controladores del proyecto.
+
+Ficheros:
+- HeistController: Controlador encargado de gestionar las operaciones relacionadas con planificar golpes, lanzar intentos y mantener un registro.
+- HenchmanController: Controlador encargado de gestionar los secuaces de la organizacion. Los metodos que devuelven objetos Henchman son para otros controladores, no para la capa de presentacion.
+- MissionController: Controlador encargado de gestionar las operaciones relacionadas con las misiones, de las cuales sus relaciones entre ellas se representan mediante un DAG.
+- QueryController: Controlador de momento vacio, se completara en la siguiente entrega.

@@ -1,0 +1,9 @@
+Descripcion:
+Directorio que contiene los codigos de los algoritmos.
+
+Ficheros:
+- AutoAssigner: Codigo del algoritmo Autoassigner, que corresponde al caso de uso de Asignacion automatica.
+- Criterion: Enum de los tipos de PriorityCriterion que existe, para tener mayor legibilidad en el codigo.
+- HeistPlanner: Codigo del algoritmo HesitPlanner, que corresponde al caso de uso de Planificacion Optima.
+- LootCriterion: Codigo de un algoritmo derivado de PriorityCriterion. Corresponde a la ordenacion que se pide en el enunciado. Es a decir, ordena por botin de la mision y desempata por probabilidad de exito y luego cantidad de personas necesarias.
+- PriorityCriterion: Interfaz de todos los Criterion.

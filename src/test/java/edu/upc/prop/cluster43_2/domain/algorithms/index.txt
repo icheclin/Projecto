@@ -1,0 +1,7 @@
+Descripcion:
+Directorio que contiene todos los tests de todos los algoritmos.
+
+Ficheros:
+- AutoassignerTest: Tests del algoritmo Autoassigner.
+- HeistPlannerTest: Tests del algoritmo HeistPlanner.
+- LootCriterionTest: Tests del algoritmo LootCriterion.

@@ -1,0 +1,6 @@
+Descripcion:
+Carpeta que contiene las carpetas de codigo fuente y sus tests.
+
+Ficheros:
+- main: Carpeta que contiene el codigo fuente.
+- test: Carpeta que contiene los tests de los codigos.

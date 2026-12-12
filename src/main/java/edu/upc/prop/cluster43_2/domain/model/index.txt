@@ -1,0 +1,13 @@
+Descripcion:
+Directorio que contiene las clases del modelo del dominio.
+
+Ficheros:
+- Attempt: Codigo de la clase Attempt.
+- AttemptStatus: Codigo del enum AttemptStatus.
+- Graph: Codigo de la clase Graph.
+- Henchman: Codigo de la clase Henchman.
+- Mission: Codigo de la clase Mission.
+- MissionStatus: Codigo de la clase MissionStatus.
+- Participation: Codigo de la clase Participation.
+- Role: Codigo del enum Role.
+- Round: Codigo de la clase Round.

@@ -1,0 +1,10 @@
+Descripcion:
+Directorio que contiene las excepciones propias de la capa de dominio.
+
+Ficheros:
+- DomainException: Clase base de todas las excepciones del dominio.
+- NotFoundException: Se busca un elemento que no existe.
+- AlreadyExistsException: Se da de alta un elemento que ya existe.
+- InvalidDataException: Un dato no cumple una regla del sistema.
+- InvalidStateException: La operación no se permite en el estado actual.
+- FileFormatException: Una línea de un fichero importado es errónea.
