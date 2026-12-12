@@ -14,6 +14,9 @@ import java.text.ParseException;
 import java.util.*;
 import java.util.List;
 
+import static edu.upc.prop.cluster43_2.presentation.controllers.Constants.ROLE_TEXT;
+import static edu.upc.prop.cluster43_2.presentation.controllers.Constants.STATUS_TEXT;
+
 /**
  * Dialgo para crear una mision: formulario con nombre, botin, % de fracaso, roles y prerrequisitos.
  *
@@ -44,18 +47,6 @@ public class CreateMissionDialog extends JDialog {
     // ===============================================================
     //  Constantes
     // ===============================================================
-
-    /**
-     * Texto de cada rol en el formulario.
-     * TODO i18n: sacar estos textos del fichero de idioma.
-     */
-    private static final Map<String, String> ROLE_TEXT = Map.of(
-            "DRIVER", "Conductor",
-            "GUNNER", "Asalto",
-            "HACKER", "Hacker",
-            "LOCKPICKER", "Cerrajero",
-            "NEGOTIATOR", "Negociador");
-
     /**
      * Valor de ejemplo para que la lista de misiones del dialog
      */
@@ -160,7 +151,7 @@ public class CreateMissionDialog extends JDialog {
         for (Map<String, String> m : missions) {
             String status = m.get("status");
             names.add(m.get("name"));
-            statusByName.put(m.get("name"), MissionPanel.STATUS_TEXT.getOrDefault(status, status));
+            statusByName.put(m.get("name"), STATUS_TEXT.getOrDefault(status, status));
         }
         allPrereqNames = names;
         refreshAvailable();

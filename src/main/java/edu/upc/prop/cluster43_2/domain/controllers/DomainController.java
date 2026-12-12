@@ -9,11 +9,7 @@ import edu.upc.prop.cluster43_2.domain.exceptions.NotFoundException;
 import edu.upc.prop.cluster43_2.domain.model.*;
 import edu.upc.prop.cluster43_2.persistence.PersistenceController;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
+import java.util.*;
 
 public class DomainController {
     private final HeistController hc;
@@ -81,6 +77,16 @@ public class DomainController {
         List<Map<String,String>> res = new ArrayList<>();
         for (Mission m : mc.prerequisiteChain(name)) res.add(mc.getMissionInfo(m.getName()));
         return res;
+    }
+
+    public Map<String, Integer> getRequiredRoles(String name) {
+        Mission m = mc.getMission(name);
+        Map<String, Integer> result = new HashMap<>();
+        for (Map.Entry<Role, Integer> entry : m.getRequiredRoles().entrySet()) {
+            result.put(entry.getKey().toString(), entry.getValue());
+        }
+
+        return result;
     }
 
     // Consultas
@@ -199,6 +205,7 @@ public class DomainController {
         for (Criterion c : Criterion.values()) res.add(c.name());
         return res;
     }
+
     public List<String> getHistory(){
         List<Round> lr = hc.getHistory();
         int size = lr.size();

@@ -3,9 +3,13 @@ import edu.upc.prop.cluster43_2.domain.controllers.DomainController;
 import edu.upc.prop.cluster43_2.presentation.ui.DashboardPanel;
 
 import javax.swing.*;
+
 import java.util.List;
 import java.util.Map;
 
+/**
+ * @author Wanghan.Marc.Cui
+ */
 public class DashboardPresentationController {
     private final DomainController domainCtrl;
     private final DashboardPanel view;
@@ -60,14 +64,28 @@ public class DashboardPresentationController {
         this.view.updateMissionSummary(available, blocked, failed, completed);
         this.view.updateHeistSummary(roundsLaunched, totalAttempts, pendingTeams);
 
-        // TODO: Completar cuando acaben DomainController de henchman
-        //this.view.updateHenchmanSummary();
+        int totalHenchman = 0, driver = 0, gunner = 0, hacker = 0, lockpicker = 0, negotiator = 0;
+        for (Map<String, String> h:domainCtrl.getHenchmen()) {
+            if (Boolean.parseBoolean(h.get("liquidated"))) continue;
+
+            totalHenchman ++;
+
+            switch (h.get("role")) {
+                case "DRIVER" -> driver++;
+                case "GUNNER" -> gunner++;
+                case "HACKER" -> hacker++;
+                case "LOCKPICKER" -> lockpicker++;
+                case "NEGOTIATOR" -> negotiator++;
+            }
+        }
+
+        this.view.updateHenchmanSummary(totalHenchman, driver, gunner, hacker, lockpicker, negotiator);
 
     }
 
     public void updateNextHeist() {
         List<String> plan = domainCtrl.planHeists();
-        view.updateNextHeist(plan.isEmpty() ? null : plan.getFirst());
+        view.updateNextHeist(plan.isEmpty()?null: plan.getFirst());
     }
 
     public void updateRankings(int n){

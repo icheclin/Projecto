@@ -1,5 +1,7 @@
 package edu.upc.prop.cluster43_2.presentation.ui;
 
+import edu.upc.prop.cluster43_2.presentation.controllers.Constants;
+
 import javax.swing.*;
 import javax.swing.border.Border;
 import javax.swing.table.AbstractTableModel;
@@ -225,7 +227,7 @@ public class RankingPanel {
     // formato de valores y resaltado de las K primeras filas
     // ===============================================================
     private class RankingRenderer extends DefaultTableCellRenderer {
-        private final NumberFormat numberFormat = MissionPanel.createNumberFormat();
+        private final NumberFormat numberFormat = Constants.createNumberFormat();
 
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,

@@ -3,6 +3,7 @@ package edu.upc.prop.cluster43_2.presentation.ui;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
+import edu.upc.prop.cluster43_2.presentation.controllers.Constants;
 
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
@@ -22,6 +23,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+
+import static edu.upc.prop.cluster43_2.presentation.controllers.Constants.STATUS_TEXT;
 
 /**
  * Panel de misiones: tabla con las misiones del sistema, filtros y boton de importar.
@@ -81,25 +84,11 @@ public class MissionPanel {
      */
     private static final int LOOT_STEPS = 20;
 
-    /**
-     * Patron de los numeros sin separador de miles y como mucho 2 decimales.
-     */
-    static final String NUMBER_PATTERN = "0.##";
 
     /**
      * Paso actual del slider: botin maximo de la tabla / LOOT_STEPS. Se recalcula en setMissions.
      */
     private int lootStep = 1;
-
-    /**
-     * Texto que se muestra en la tabla.
-     * TODO: Aqui se podra poner segun idioma.
-     */
-    public static final Map<String, String> STATUS_TEXT = Map.of(
-            "AVAILABLE", "Disponible",
-            "BLOCKED", "Bloqueada",
-            "FAILED", "Fallida",
-            "COMPLETED", "Completada");
 
     // ===============================================================
     // Tabla config
@@ -344,19 +333,11 @@ public class MissionPanel {
     }
 
     /**
-     * Crea el formato de los numeros: sin separador de miles y con '.' para los decimales
-     * TODO : formato de numeros depende del idioma ?? español 12,99 ingles 12.99
-     */
-    public static DecimalFormat createNumberFormat() {
-        return new DecimalFormat(NUMBER_PATTERN, DecimalFormatSymbols.getInstance(Locale.ROOT));
-    }
-
-    /**
      * Renderer para las columnas numericas: alinea a la derecha y muestra los numeros
      * sin notacion cientifica (7.0E7 ????).
      */
     private DefaultTableCellRenderer createNumberRenderer() {
-        DecimalFormat numberFormat = createNumberFormat();
+        DecimalFormat numberFormat = Constants.createNumberFormat();
         DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
             @Override
             protected void setValue(Object value) {
@@ -501,6 +482,7 @@ public class MissionPanel {
             filters.add(RowFilter.regexFilter("^" + Pattern.quote(state) + "$", 1));
         }
         if (!nameFilter.getText().isBlank()) {
+            // el (?i) es para que no tenga en cuenta mayusculas ni minusculas
             filters.add(RowFilter.regexFilter("(?i)" + Pattern.quote(nameFilter.getText().trim()), 0));
         }
         int minLoot = Math.round(lootSlider.getValue() / (float) lootStep) * lootStep;

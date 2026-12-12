@@ -3,12 +3,7 @@ package edu.upc.prop.cluster43_2.presentation.controllers;
 import edu.upc.prop.cluster43_2.domain.controllers.DomainController;
 import edu.upc.prop.cluster43_2.presentation.ui.MainFrame;
 
-// Temporal, TODO: Eliminar luego de ver que funciona.
-import edu.upc.prop.cluster43_2.presentation.ui.DashboardPanel;
-
 import javax.swing.*;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
 
 
 public class PresentationController {
@@ -96,4 +91,5 @@ public class PresentationController {
         view.dispose();
         System.exit(0);
     }
+
 }
