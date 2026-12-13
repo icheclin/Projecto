@@ -48,7 +48,14 @@ public class PresentationController {
     // Métodos públicos
     // ===============================================================
     public void start() {
-        domainCtrl.loadSystem();
+        try {
+            domainCtrl.loadSystem();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(null,
+                    "No se han podido cargar los datos guardados:\n" + e.getMessage(),
+                    "Error al cargar", JOptionPane.ERROR_MESSAGE);
+            System.exit(1);
+        }
         this.manageDashboard();
         view.setVisible(true);
     }
@@ -80,13 +87,11 @@ public class PresentationController {
     public void close() {
         try {
             domainCtrl.saveSystem();
-        }
-        catch (Exception e) {
-            JOptionPane.showMessageDialog(view,
-                    "No se ha podido guardar: " + e.getMessage(),
-                    "Error",
-                    JOptionPane.ERROR_MESSAGE);
-            return;
+        } catch (Exception e) {
+            int r = JOptionPane.showConfirmDialog(view,
+                    "No se ha podido guardar:\n" + e.getMessage() + "\n\n¿Salir sin guardar?",
+                    "Error al guardar", JOptionPane.YES_NO_OPTION, JOptionPane.ERROR_MESSAGE);
+            if (r != JOptionPane.YES_OPTION) return;
         }
         view.dispose();
         System.exit(0);

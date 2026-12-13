@@ -8,23 +8,30 @@ import edu.upc.prop.cluster43_2.domain.model.Graph;
 import edu.upc.prop.cluster43_2.domain.model.Mission;
 import edu.upc.prop.cluster43_2.domain.model.Role;
 
+import java.nio.file.Path;
 import java.util.*;
+
+import static edu.upc.prop.cluster43_2.persistence.JsonFields.*;
 
 /**
  * Conversion entre las misiones del sistema (con sus dependencias) y su
  * representación en JSON.
+ * Formato de cada entrada:
+ * {@code {name, loot, failureProb, requiredRoles: {ROL: n}, prerequisites: [nombres], archived}}.
+ * El estado (BLOCKED, AVAILABLE, COMPLETED, FAILED) lo recalcula el domain
+ * al crear la mision y al reconstruir sus intentos.
  *
  * @author Patricio Andre Rojas Condori
  */
 class MissionPersistence {
     static final String FILE_NAME = "missions.json";
 
-    private final String NAME = "name";
-    private final String LOOT = "loot";
-    private final String FAILURE_PROB = "failureProb";
-    private final String REQUIRED_ROLES = "requiredRoles";
-    private final String PREREQUISITES = "prerequisites";
-    private final String ARCHIVED = "archived";
+    private static final String NAME = "name";
+    private static final String LOOT = "loot";
+    private static final String FAILURE_PROB = "failureProb";
+    private static final String REQUIRED_ROLES = "requiredRoles";
+    private static final String PREREQUISITES = "prerequisites";
+    private static final String ARCHIVED = "archived";
 
     /**
      * Convierte todas las misiones a JSON, con sus prerrequisitos directos.
@@ -58,86 +65,96 @@ class MissionPersistence {
     }
 
     /**
-     * Crea en el sistema las misiones guardadas con sus dependencias. Las crea en
-     * orden topológico y archiva al final las que estaban archivadas.
-     * El controlador no no ha de contener ninguna de las misiones guardadas.
+     * Crea en el sistema las misiones guardadas con sus dependencias, en orden
+     * toplogico. El archivado se hace con {@link #restoreArchived}
+     * despues de reconstruir los intentos (sino no deja por las reglas del missioncontroller).
      *
-     * @param array misiones leídas de {@value #FILE_NAME}
+     * @param array misiones leidas de {@value #FILE_NAME}
+     * @param file ruta del fichero para los mensajes de error
      * @param mc MissionController, donde guardar las misiones
      * @throws PersistenceException si alguna entrada es incorrecta, hay nombres
      * repetidos, prerrequisitos inexistentes o dependencias ciclicas.
      */
-    public void restore(JsonArray array, MissionController mc) {
-        //Indexar las entradas por nombre y leer prerrequisitos.
+    public void restore(JsonArray array, Path file, MissionController mc) {
+        // Indexar las entradas por nombre y leer prerrequisitos.
         Map<String, JsonObject> entries = new LinkedHashMap<>();
         Map<String, List<String>> prereqsOf = new HashMap<>();
         for (int i = 0; i < array.size(); i++) {
             try {
-                JsonObject obj = array.get(i).getAsJsonObject();
-                String name = obj.get(NAME).getAsString();
+                JsonObject obj = asObject(array.get(i));
+                String name = requireString(obj, NAME);
                 if (entries.putIfAbsent(name, obj) != null) {
-                    throw new IllegalArgumentException("repeated mission " + name);
+                    throw new IllegalArgumentException("repeated mission: " + name);
                 }
                 List<String> prereqs = new ArrayList<>();
-                for (JsonElement p : obj.get(PREREQUISITES).getAsJsonArray()) prereqs.add(p.getAsString());
+                for (JsonElement p : requireArray(obj, PREREQUISITES)) prereqs.add(asString(p, PREREQUISITES));
                 prereqsOf.put(name, prereqs);
             } catch (RuntimeException e) {
-                throw new PersistenceException(
-                        FILE_NAME + ": invalid entry " + (i + 1) + " (" + e.getMessage() + ")", e);
+                throw new PersistenceException(file, "entry " + (i + 1) + ": " + e.getMessage(), e);
             }
         }
 
         // Crear las misiones en orden topologico.
-        for (String name : topologicalOrder(entries.keySet(), prereqsOf)) {
+        for (String name : topologicalOrder(entries.keySet(), prereqsOf, file)) {
             JsonObject obj = entries.get(name);
             try {
                 Map<String, Integer> roles = new LinkedHashMap<>();
-                for (Map.Entry<String, JsonElement> e : obj.get(REQUIRED_ROLES).getAsJsonObject().entrySet()) {
-                    roles.put(e.getKey(), e.getValue().getAsInt());
+                for (Map.Entry<String, JsonElement> e : requireObject(obj, REQUIRED_ROLES).entrySet()) {
+                    roles.put(e.getKey(), asInt(e.getValue(), REQUIRED_ROLES + "." + e.getKey()));
                 }
                 mc.createMission(
                         name,
-                        obj.get(LOOT).getAsDouble(),
-                        obj.get(FAILURE_PROB).getAsDouble(),
+                        requireDouble(obj, LOOT),
+                        requireDouble(obj, FAILURE_PROB),
                         roles,
                         prereqsOf.get(name)
                 );
+                requireBoolean(obj, ARCHIVED);
             } catch (RuntimeException e) {
-                throw new PersistenceException(
-                        FILE_NAME + ": invalid mission " + name + " (" + e.getMessage() + ")", e);
-            }
-        }
-
-        // Al final archivamos las misiones que sean Archivadas true, para no interferir con la creacion.
-        for (JsonObject obj : entries.values()) {
-            String name = obj.get(NAME).getAsString();
-            try {
-                if (obj.get(ARCHIVED).getAsBoolean()) mc.archiveMission(name);
-            } catch (RuntimeException e) {
-                throw new PersistenceException(
-                        FILE_NAME + ": invalid mission " + name + " (" + e.getMessage() + ")", e);
+                throw new PersistenceException(file, "mission '" + name + "': " + e.getMessage(), e);
             }
         }
     }
 
     /**
-     * Ordena las misiones de forma que cada una aparezca después de todos sus
+     * Archiva las misiones que estaban archivadas al guardar.
+     * Las misiones ya se han de haber restaurado con {@link #restore}.
+     *
+     * @param array misiones leidas de {@value #FILE_NAME}
+     * @param file ruta del fichero para los mensajes de error
+     * @param mc missioncontroller que guarda las misiones
+     * @throws PersistenceException si alguna mision no se puede archivar
+     */
+    public void restoreArchived(JsonArray array, Path file, MissionController mc) {
+        for (JsonElement e : array) {
+            JsonObject obj = e.getAsJsonObject();
+            String name = requireString(obj, NAME);
+            try {
+                if (requireBoolean(obj, ARCHIVED)) mc.archiveMission(name);
+            } catch (RuntimeException ex) {
+                throw new PersistenceException(file, "mission '" + name + "': " + ex.getMessage(), ex);
+            }
+        }
+    }
+
+    /**
+     * Ordena las misiones de forma que cada una aparezca despues de todos sus
      * prerrequisitos.
      *
      * @param names nombres de las misiones, en el orden del fichero
      * @param prereqsOf prerrequisitos directos de cada mission
+     * @param file ruta del fichero para los mensajes de error
      * @return los nombres en orden topologico
      * @throws PersistenceException si un prerrequisito no existe o hay un ciclo
      */
-    private List<String> topologicalOrder(Collection<String> names, Map<String, List<String>> prereqsOf) {
+    private List<String> topologicalOrder(Collection<String> names, Map<String, List<String>> prereqsOf, Path file) {
         Map<String, Integer> pending = new LinkedHashMap<>();
         Map<String, List<String>> dependents = new HashMap<>();
         for (String name : names) {
             pending.put(name, prereqsOf.get(name).size());
             for (String prereq : prereqsOf.get(name)) {
                 if (!prereqsOf.containsKey(prereq)) {
-                    throw new PersistenceException(
-                            FILE_NAME + ": mission " + name + " requires unknown mission " + prereq);
+                    throw new PersistenceException(file, "mission " + name + " requires unknown mission " + prereq);
                 }
                 dependents.computeIfAbsent(prereq, k -> new ArrayList<>()).add(name);
             }
@@ -160,7 +177,7 @@ class MissionPersistence {
         }
 
         if (order.size() != names.size()) {
-            throw new PersistenceException(FILE_NAME + ": the mission dependencies contain a cycle");
+            throw new PersistenceException(file, "the mission dependencies contain a cycle");
         }
         return order;
     }

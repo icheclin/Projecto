@@ -40,6 +40,10 @@ public class HeistPresentationController {
     public void launchPending(){
         domainCtrl.launchPending();
     }
+    public List<String> planHeists() {
+        return domainCtrl.planHeists();
+    }
+
     // ===============================================================
     //                            Getters
     // ===============================================================
@@ -64,6 +68,9 @@ public class HeistPresentationController {
     }
     public List<String> getCriterionNames() {
         return domainCtrl.getCriterionNames();
+    }
+    public List<Map<String, String>> getAllMissions() {
+        return domainCtrl.getAllMissions();
     }
     public JComponent getPanel() {
         return view.getRoot();

@@ -15,11 +15,14 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
- * Lectura y escritura de ficheros JSON para persistencia del sistema
+ * Lectura/escritura de ficheros JSON para persistencia del sistema
  *
- * @author Patricio Andre Rojas Condori
+ * @author Patricio André Rojas Condori
  */
 class JsonFileManager {
     // pretty para que se leible
@@ -38,45 +41,67 @@ class JsonFileManager {
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             JsonElement root = JsonParser.parseReader(reader);
             if (!root.isJsonArray()) {
-                throw new PersistenceException(file.getFileName() + " the element must be a JSON array");
+                throw new PersistenceException(file, "the file must contain a JSON array");
             }
             return root.getAsJsonArray();
         } catch (IOException e) {
-            throw new PersistenceException(file.getFileName() + " could not be read", e);
+            throw new PersistenceException(file, "could not be read (" + e.getMessage() + ")", e);
         } catch (JsonParseException e) {
-            throw new PersistenceException(file.getFileName() + " is invalid json", e);
+            throw new PersistenceException(file, "invalid JSON (" + e.getMessage() + ")", e);
         }
     }
 
     /**
-     * Escribe un array en un fichero JSON. Primero en un fichero
-     * temporal y después lo mueve encima del original, asi evitamos dejar el fichero corrupto.
-     * Si esta opcion no esta disponible hacemos un reemplazo directo.
+     * Escribe varios ficheros JSON en dos fases para reducir el riesgo de dejar cosas a medias por errores.
+     * Escribe cada array en un fichero temporal {@code <fichero>.tmp}. Si alguno
+     * falla, borra los temporales y no toca ningun fichero original.
+     * Mueve cada temporal encima de su original (de forma atomica si se puede, si no reemplazo a pelo)
      *
-     * @param file fichero destino
-     * @param data contenido a escribir
-     * @throws PersistenceException si no se puede escribir
+     * @param data contenido a escribir, por fichero destino
+     * @throws PersistenceException si no se puede escribir algun fichero
      */
-    public void write(Path file, JsonArray data) {
-        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-        try {
-            // hacemos esto dentro de try para hacer autoclose
+    public void writeAll(Map<Path, JsonArray> data) {
+        // temporales.
+        List<Path> written = new ArrayList<>();
+        for (Map.Entry<Path, JsonArray> e : data.entrySet()) {
+            Path file = e.getKey();
+            Path tmp = tmpOf(file);
             try (Writer writer = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
-                gson.toJson(data, writer);
+                written.add(tmp);
+                gson.toJson(e.getValue(), writer);
+            } catch (IOException | RuntimeException ex) {
+                tryToDelete(written);
+                throw new PersistenceException(file, "could not be written (" + ex.getMessage() + ")", ex);
             }
+        }
 
+        // reemplazar los originales.
+        for (Path file : data.keySet()) {
+            Path tmp = tmpOf(file);
             try {
-                Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+                try {
+                    Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException e) {
+                    Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (IOException e) {
+                tryToDelete(written);
+                throw new PersistenceException(file, "could not be replaced (" + e.getMessage() + ")", e);
             }
-        } catch (IOException e) {
-            // error, intentamos borrar el archivo temporal
-            try {
-                Files.deleteIfExists(tmp);
-            } catch (IOException ignored) { }
+        }
+    }
 
-            throw new PersistenceException(file.getFileName() + " could not be written", e);
+    private static Path tmpOf(Path file) {
+        return file.resolveSibling(file.getFileName() + ".tmp");
+    }
+
+    private static void tryToDelete(List<Path> files) {
+        for (Path f : files) {
+            try {
+                Files.deleteIfExists(f);
+            } catch (IOException ignored) {
+                // we shillinggg
+            }
         }
     }
 }

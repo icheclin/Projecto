@@ -1,5 +1,7 @@
 package edu.upc.prop.cluster43_2.domain.model;
 
+import edu.upc.prop.cluster43_2.domain.exceptions.InvalidDataException;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,30 +22,37 @@ public class Round {
     public Round(int number, List<Attempt> attempts) {
         this.number = number;
         if(attempts==null){
-            throw new IllegalArgumentException("La lista de intentos pasada es null");
+            throw new InvalidDataException("La lista de intentos pasada es null");
         }
+        if (attempts.isEmpty()) throw new InvalidDataException("La lista de intentos no contiene intentos");
         int i;
         for (i = 0;i<attempts.size();i++){
             if(attempts.get(i)==null){
-                throw new IllegalArgumentException("La lista contiene un intento null");
+                throw new InvalidDataException("La lista contiene un intento null");
             }
         }
         if (i == 0){
-            throw new IllegalArgumentException("La lista de intentos no contiene intentos");
+            throw new InvalidDataException("La lista de intentos no contiene intentos");
         }
         this.attempts = new ArrayList<>(attempts);
         this.timeStamp = LocalDateTime.now();
     }
-    public Round(Round r){
+    public Round(int number, List<Attempt> attempts, LocalDateTime timeStamp) {
+        if (attempts == null) throw new InvalidDataException("La lista de intentos pasada es null");
+        if (attempts.isEmpty()) throw new InvalidDataException("La lista de intentos no contiene intentos");
+        for (Attempt a : attempts) {
+            if (a == null) throw new InvalidDataException("La lista contiene un intento null");
+        }
+        if (timeStamp == null) throw new InvalidDataException("El timeStamp es null");
+        this.number = number;
+        this.attempts = new ArrayList<>(attempts);
+        this.timeStamp = timeStamp;
+    }
+    public Round(Round r) {
         this.number = r.number;
         this.timeStamp = r.timeStamp;
-        int size = r.attempts.size();
-        this.attempts = new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-        //    this.attempts.add(i,new Attempt(r.attempts.get(i)));
-        }
+        this.attempts = new ArrayList<>(r.attempts);
     }
-
     /**
      * @return Devuelve el numero de ronda
      */

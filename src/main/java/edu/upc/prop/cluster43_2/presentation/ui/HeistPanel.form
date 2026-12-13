@@ -227,7 +227,7 @@
             <properties/>
             <border type="none"/>
             <children>
-              <component id="71dea" class="javax.swing.JList" binding="listaMisiones">
+              <component id="4217d" class="javax.swing.JTable" binding="missionTable">
                 <constraints/>
                 <properties/>
               </component>

@@ -1,14 +1,20 @@
 package edu.upc.prop.cluster43_2.persistence;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import edu.upc.prop.cluster43_2.domain.controllers.HenchmanController;
 import edu.upc.prop.cluster43_2.domain.model.Henchman;
 
+import java.nio.file.Path;
+
+import static edu.upc.prop.cluster43_2.persistence.JsonFields.*;
+
 /**
  * Conversión entre los secuaces del sistema y su representacion en JSON.
-
+ * Formato de cada entrada: {@code {name, specialty, age, phone, balance, liquidated}}.
+ * {@code age} y {@code phone} se omiten si no tienen valor.
+ * Las participaciones se reconstruyen a partir de los intentos ({@link RoundPersistence}).
+ *
  * @author Patricio André Rojas Condori
  */
 class HenchmanPersistence {
@@ -43,35 +49,31 @@ class HenchmanPersistence {
     }
 
     /**
-     * Da de alta en el sistema los secuaces guardados, con su saldo y su estado.
+     * Da de alta en el sistema los secuaces guardados.
      * El controlador no contiene ninguno de los secuaces guardados.
      *
      * @param array secuaces leídos de {@value #FILE_NAME}
-     * @param hc controlador de secuaces donde se restauran
-     * @throws PersistenceException si alguna entrada es errónea
+     * @param file ruta del fichero para los mensajes de error
+     * @param hc henchman controller
+     * @throws PersistenceException si alguna entrada tiene errores
      */
-    void restore(JsonArray array, HenchmanController hc) {
+    public void restore(JsonArray array, Path file, HenchmanController hc) {
         for (int i = 0; i < array.size(); i++) {
             try {
-                JsonObject obj = array.get(i).getAsJsonObject();
-                String name = obj.get(NAME).getAsString();
-                Integer age = isPresent(obj, AGE) ? obj.get(AGE).getAsInt() : null;
-                String phone = isPresent(obj, PHONE) ? obj.get(PHONE).getAsString() : null;
+                JsonObject obj = asObject(array.get(i));
+                String name = requireString(obj, NAME);
+                Integer age = isPresent(obj, AGE) ? requireInt(obj, AGE) : null;
+                String phone = isPresent(obj, PHONE) ? requireString(obj, PHONE) : null;
+                String specialty = requireString(obj, SPECIALTY);
+                double balance = requireDouble(obj, BALANCE);
+                boolean liquidated = requireBoolean(obj, LIQUIDATED);
 
-                hc.hireHenchman(name, obj.get(SPECIALTY).getAsString(), age, phone);
-
-                double balance = obj.get(BALANCE).getAsDouble();
+                hc.hireHenchman(name, specialty, age, phone);
                 if (balance != 0) hc.getHenchman(name).addEarnings(balance);
-                if (obj.get(LIQUIDATED).getAsBoolean()) hc.liquidateHenchman(name);
+                if (liquidated) hc.liquidateHenchman(name);
             } catch (RuntimeException e) {
-                throw new PersistenceException(
-                        FILE_NAME + ": invalid entry " + (i + 1) + " (" + e.getMessage() + ")", e);
+                throw new PersistenceException(file, "entry " + (i + 1) + ": " + e.getMessage(), e);
             }
         }
-    }
-
-    private boolean isPresent(JsonObject obj, String key) {
-        JsonElement e = obj.get(key);
-        return e != null && !e.isJsonNull();
     }
 }

@@ -40,30 +40,6 @@ public class HeistController {
         this.criterion = Criterion.DEFAULT;
     }
 
-    public HeistController(HeistController hc){
-        this.rng = hc.rng;
-        this.missionController = hc.missionController;
-        this.henchmanController = hc.henchmanController;
-        this.pendingAttempts = new LinkedHashMap<>();
-        this.assignedHenchman = new LinkedHashMap<>();
-        int size = hc.history.size();
-        this.history = new ArrayList<>(size);
-        copyValues(hc);
-    }
-
-    public void copyValues(HeistController hc){
-        for (Map.Entry<String,Attempt> e : hc.pendingAttempts.entrySet()) {
-            //pendingAttempts.put(e.getKey(), new Attempt(e.getValue()));
-        }
-        this.assignedHenchman.putAll(hc.assignedHenchman);
-        int size = hc.history.size();
-        for (int i = 0; i < size; i++) {
-            this.history.add(i,new Round(hc.history.get(i)));
-        }
-        this.criterion = hc.criterion;
-
-    }
-
     //TODO Mantener el singleton?
     /*
     //Patrón Singleton

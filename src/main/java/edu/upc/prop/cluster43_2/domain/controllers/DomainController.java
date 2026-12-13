@@ -132,12 +132,12 @@ public class DomainController {
     }
 
     public List<String> proposeAutomatic(List<String> missions, List<String> henchmen){
-        HeistController xHc = new HeistController(this.hc);
+        //HeistController xHc = new HeistController(this.hc);
         List<Attempt> la;
         try {
             la = hc.proposeAutomatic(missions,henchmen);
         } catch (Exception e){
-            this.hc.copyValues(xHc);
+            //this.hc.copyValues(xHc);
             throw e;
         }
         int size = la.size();
@@ -369,11 +369,11 @@ public class DomainController {
 
     // Persistence
     public void saveSystem() {
-        pc.save(sc, mc);
+        pc.save(sc, mc, hc);
     }
 
     public void loadSystem() {
-        pc.load(sc, mc);
+        pc.load(sc, mc, hc);
     }
 }
 

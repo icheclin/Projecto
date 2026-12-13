@@ -8,9 +8,12 @@ import edu.upc.prop.cluster43_2.presentation.controllers.HeistPresentationContro
 import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.event.ListSelectionListener;
+import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.text.DecimalFormat;
+import java.text.NumberFormat;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -33,16 +36,47 @@ public class HeistPanel {
     private JButton assignButton;
     private JPanel assignedPanel;
     private JButton launchButton;
-    private final DefaultListModel<Map<String, String>> modeloMisiones;
+    private JTable missionTable;
+    private DefaultTableModel tableModel;
 
     public HeistPanel(HeistPresentationController hpc) {
         this.ctrl = hpc;
-        modeloMisiones = new DefaultListModel<>();
+        tableModel = new DefaultTableModel();
         initializeComponents();
     }
 
+    private record TeamCount(int assigned, int total) implements Comparable<TeamCount> {
+        private double ratio() {
+            return total == 0 ? 0 : (double) assigned / total;
+        }
+
+        @Override
+        public int compareTo(TeamCount o) {
+            return Double.compare(ratio(), o.ratio());
+        }
+
+        @Override
+        public String toString() {
+            return assigned + "/" + total;
+        }
+    }
+
     private void initializeComponents() {
-        listaMisiones.setModel(modeloMisiones);
+        tableModel = new DefaultTableModel(
+                new String[] {"Estado", "Misión", "Botín", "Intentos", "Equipo"}, 0) {
+            @Override public boolean isCellEditable(int row, int col) { return false; }
+            @Override public Class<?> getColumnClass(int col) {
+                return switch (col) {
+                    case 2 -> Double.class;
+                    case 3 -> Integer.class;
+                    case 4 -> TeamCount.class;
+                    default -> String.class;
+                };
+            }
+        };
+        missionTable.setModel(tableModel);
+        missionTable.setAutoCreateRowSorter(true);            // clic en la cabecera = ordenar
+        missionTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         detailPanel.setVisible(false);
         rolePanel.setLayout(new BoxLayout(rolePanel, BoxLayout.Y_AXIS));
         assignedPanel.setLayout(new BoxLayout(assignedPanel, BoxLayout.Y_AXIS));
@@ -50,7 +84,7 @@ public class HeistPanel {
         for (String c : ctrl.getCriterionNames())
             criterionCombo.addItem(Constants.CRITERION_TEXT.getOrDefault(c, c));
         criterionCombo.addActionListener(e -> ctrl.setCriterion(criterionCombo.getSelectedIndex()));
-
+/*
         listaMisiones.setCellRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
@@ -68,15 +102,26 @@ public class HeistPanel {
                 }
             }
         });
-
+*/
         autoAssignButton.addActionListener(e -> autoAsignar());
-        launchButton.addActionListener(e->launchPending());
+        launchButton.addActionListener(e -> launchPending());
+        planHeistButton.addActionListener(e -> planHeist());
     }
 
     public void loadMisions() {
-        modeloMisiones.clear();
+        tableModel.setRowCount(0);
         for (Map<String, String> m : ctrl.getLaunchableMissions(true)) {
-            modeloMisiones.addElement(m);
+            String name = m.get("name");
+            int assigned = ctrl.getAssignments(name).size();
+            int missing = ctrl.getRemainingRoles(name).values().stream()
+                    .mapToInt(Integer::intValue).sum();
+            tableModel.addRow(new Object[] {
+                    Constants.STATUS_TEXT.getOrDefault(m.get("status"), m.get("status")),
+                    name,
+                    Double.parseDouble(m.get("loot")),
+                    Integer.parseInt(m.get("attempts")),
+                    new TeamCount(assigned, assigned + missing)
+            });
         }
     }
 
@@ -203,7 +248,8 @@ public class HeistPanel {
             JOptionPane.showMessageDialog(root, "Personal insuficiente para: " + String.join(", ", sinEquipo), "Aviso", JOptionPane.WARNING_MESSAGE);
         }
     }
-    public void launchPending(){
+
+    public void launchPending() {
         try {
             ctrl.launchPending();
             loadMisions();
@@ -212,6 +258,38 @@ public class HeistPanel {
             JOptionPane.showMessageDialog(root, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
+
+    private void planHeist() {
+        List<String> plan = ctrl.planHeists();
+        if (plan.isEmpty()) {
+            JOptionPane.showMessageDialog(root, "No hay misiones pendientes que planificar.");
+            return;
+        }
+
+        Map<String, Map<String, String>> porNombre = new HashMap<>();
+        for (Map<String, String> m : ctrl.getAllMissions()) {
+            porNombre.put(m.get("name"), m);
+        }
+
+        NumberFormat nf = Constants.createNumberFormat();
+        List<Object[]> filas = new ArrayList<>();
+        for (int i = 0; i < plan.size(); i++) {
+            Map<String, String> m = porNombre.get(plan.get(i));
+            filas.add(new Object[]{
+                    i + 1,
+                    plan.get(i),
+                    nf.format(Double.parseDouble(m.get("loot"))),
+                    Constants.STATUS_TEXT.getOrDefault(m.get("status"), m.get("status"))
+            });
+        }
+
+        PlanDialog dialog = new PlanDialog(SwingUtilities.getWindowAncestor(root));
+        dialog.setPlan(filas);
+        dialog.setGraph(new PlanGraphPanel(plan, porNombre));
+        dialog.setGraph(new PlanGraphXPanel(plan, porNombre));
+        dialog.open();
+    }
+
     {
 // GUI initializer generated by IntelliJ IDEA GUI Designer
 // >>> IMPORTANT!! <<<
@@ -311,8 +389,8 @@ public class HeistPanel {
         detailPanel.add(spacer2, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
         final JScrollPane scrollPane2 = new JScrollPane();
         splitPane.setLeftComponent(scrollPane2);
-        listaMisiones = new JList();
-        scrollPane2.setViewportView(listaMisiones);
+        missionTable = new JTable();
+        scrollPane2.setViewportView(missionTable);
         final JPanel panel6 = new JPanel();
         panel6.setLayout(new GridLayoutManager(1, 2, new Insets(0, 0, 0, 0), -1, -1));
         root.add(panel6, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));

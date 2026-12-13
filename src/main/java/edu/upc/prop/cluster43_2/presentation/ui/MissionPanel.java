@@ -16,10 +16,8 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.nio.file.Path;
 import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
@@ -80,15 +78,25 @@ public class MissionPanel {
     private static final String ARCHIVED_TEXT = "Archivada";
 
     /**
-     * Numero de pasos en los que se divide el slider de botin minimo.
+     * Numero maximo de umbrales del slider de botin minimo
      */
-    private static final int LOOT_STEPS = 20;
-
+    private static final int MAX_LOOT_THRESHOLDS = 18;
 
     /**
-     * Paso actual del slider: botin maximo de la tabla / LOOT_STEPS. Se recalcula en setMissions.
+     * Ancho fijo del slider de botin minimo (sin esto al cambiar el tag se vuelve loco)
      */
-    private int lootStep = 1;
+    private static final int LOOT_SLIDER_WIDTH = 200;
+
+    /**
+     * Botin minimo de cada posicion del slider,
+     * se recalcula en setMissions segun el botin maximo de los datos en la tabla
+     */
+    private long[] lootThresholds = {0};
+
+    /**
+     * Formato de los numeros (reutilizamos el de Constants xd)
+     */
+    private final DecimalFormat numberFormat = Constants.createNumberFormat();
 
     // ===============================================================
     // Tabla config
@@ -297,9 +305,9 @@ public class MissionPanel {
         stateFilter.setModel(new DefaultComboBoxModel<>(new String[]{
                 "Todos", "Disponible", "Bloqueada", "Fallida", "Completada", "Archivada"}));
 
-        lootSlider.setMinimum(0);
-        lootSlider.setMaximum(0); // se ajusta al botin maximo en setMissions
-        lootSlider.setValue(0);
+        // FIX RAPIDO: Slider se vuelve loco si no controlamos los tamaños del step ni del tag que muestra los datos
+        // hace saltos raros, con esto ya deberia ser mas estable
+        configSliderMinimunLoot();
 
         // todas las filas iguales
         unlocksRanking = RankingPanel.builder()
@@ -315,6 +323,22 @@ public class MissionPanel {
                 .showPosition(false)
                 .build();
         prerequisitesRanking.getRoot().setPreferredSize(POPUP_TABLE_SIZE);
+    }
+
+    private void configSliderMinimunLoot() {
+        // el valor del slider es la posicion en lootThresholds k se ajusta en setMissions
+
+        lootSlider.setMinimum(0);
+        lootSlider.setMaximum(0);
+        lootSlider.setValue(0);
+        lootSlider.setMinorTickSpacing(1);
+        lootSlider.setSnapToTicks(true);
+        lootSlider.setPaintTicks(true);
+
+        Dimension sliderSize = new Dimension(LOOT_SLIDER_WIDTH, lootSlider.getPreferredSize().height);
+        lootSlider.setMinimumSize(sliderSize);
+        lootSlider.setPreferredSize(sliderSize);
+        lootValue.setHorizontalAlignment(SwingConstants.RIGHT);
     }
 
     /**
@@ -337,7 +361,6 @@ public class MissionPanel {
      * sin notacion cientifica (7.0E7 ????).
      */
     private DefaultTableCellRenderer createNumberRenderer() {
-        DecimalFormat numberFormat = Constants.createNumberFormat();
         DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
             @Override
             protected void setValue(Object value) {
@@ -459,16 +482,53 @@ public class MissionPanel {
     }
 
     /**
-     * Ajusta el slider de botin minimo a la tabla actual:
-     * el maximo es el mayor botin y el paso es maximo / LOOT_STEPS.
+     * Ajusta el slider de botin minimo a la tabla actual
+     * y fija el ancho de la etiqueta del valor para que no mueva el slider al arrastrar.
      */
     private void updateLootSlider() {
+        long previous = lootThresholds[lootSlider.getValue()];
+
         double maxLoot = 0;
         for (int r = 0; r < model.getRowCount(); r++) {
             maxLoot = Math.max(maxLoot, (Double) model.getValueAt(r, 2));
         }
-        lootSlider.setMaximum((int) Math.ceil(maxLoot));
-        lootStep = Math.max(1, lootSlider.getMaximum() / LOOT_STEPS);
+
+        // primero el array pq setMaximum y setValue avisan a applyFilters
+        lootThresholds = buildLootThresholds(maxLoot);
+        lootSlider.setMaximum(lootThresholds.length - 1);
+
+        int index = 0;
+        while (index + 1 < lootThresholds.length && lootThresholds[index + 1] <= previous) index++;
+        lootSlider.setValue(index);
+
+        // ancho del texto mas largo posible + un chiqui margen
+        String widest = "≥ " + numberFormat.format(lootThresholds[lootThresholds.length - 1]);
+        int width = lootValue.getFontMetrics(lootValue.getFont()).stringWidth(widest) + 8;
+        Dimension labelSize = new Dimension(width, lootValue.getPreferredSize().height);
+        lootValue.setMinimumSize(labelSize);
+        lootValue.setPreferredSize(labelSize);
+        filtersBar.revalidate();
+    }
+
+    /**
+     * Calcula los umbrales del slider de botin minimo: 0 y continua como 1, 2, 5, 10, 20, 50, etcetc
+     * hasta el botin maximo, quedandose con los MAX_LOOT_THRESHOLDS mas altos.
+     *
+     * @param maxLoot mayor botin de la tabla
+     * @return umbrales en orden creciente, empezando por 0
+     */
+    private static long[] buildLootThresholds(double maxLoot) {
+        List<Long> values = new ArrayList<>();
+        for (long base = 1; base <= maxLoot; base *= 10) {
+            for (int m : new int[]{1, 2, 5}) {
+                if (base * m <= maxLoot) values.add(base * m);
+            }
+        }
+
+        int from = Math.max(0, values.size() - MAX_LOOT_THRESHOLDS);
+        long[] thresholds = new long[values.size() - from + 1];
+        for (int i = from; i < values.size(); i++) thresholds[i - from + 1] = values.get(i);
+        return thresholds;
     }
 
     /**
@@ -479,14 +539,14 @@ public class MissionPanel {
 
         if (stateFilter.getSelectedIndex() > 0) {
             String state = (String) stateFilter.getSelectedItem();
-            filters.add(RowFilter.regexFilter("^" + Pattern.quote(state) + "$", 1));
+            filters.add(RowFilter.regexFilter(Pattern.quote(state), 1));
         }
         if (!nameFilter.getText().isBlank()) {
             // el (?i) es para que no tenga en cuenta mayusculas ni minusculas
             filters.add(RowFilter.regexFilter("(?i)" + Pattern.quote(nameFilter.getText().trim()), 0));
         }
-        int minLoot = Math.round(lootSlider.getValue() / (float) lootStep) * lootStep;
-        lootValue.setText("≥ " + minLoot);
+        long minLoot = lootThresholds[lootSlider.getValue()];
+        lootValue.setText("≥ " + numberFormat.format(minLoot));
         if (minLoot > 0) {
             filters.add(RowFilter.numberFilter(RowFilter.ComparisonType.AFTER, minLoot - 1, 2));
         }
