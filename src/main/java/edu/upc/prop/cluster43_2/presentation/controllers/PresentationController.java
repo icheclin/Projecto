@@ -14,6 +14,7 @@ public class PresentationController {
     private final DashboardPresentationController dashboardPresentationCtrl;
     // private final DataPresentationController dataPresentationCtrl;
     private final MainFrame view;
+    private String currentCard;
 
     // ===============================================================
     // Constructor
@@ -61,28 +62,47 @@ public class PresentationController {
     }
 
     public void manageHeist() {
+        if (!show("heist")) return;
         heistPresentationCtrl.update();
-        view.show("heist");
     }
 
     public void manageMission() {
         // TODO: recargar la tabla al entrar en la pestaña:
+        if (!show("mission")) return;
         missionPresentationCtrl.listMissions();
-        view.show("mission");
     }
 
     public void manageHenchman() {
-        view.show("Henchman");
+        if (!show("Henchman")) return;
     }
 
     public void manageDashboard() {
-        view.show("dashboard");
+        if (!show("dashboard")) return;
         dashboardPresentationCtrl.update();
     }
 
 //    public void manageData() {
 //        dataPresentationCtrl.start();
 //    }
+    private boolean show(String card) {
+        boolean leavingHeist = "heist".equals(currentCard) && !"heist".equals(card);
+
+        if (leavingHeist && heistPresentationCtrl.hasPendingAssignments()) {
+            int r = JOptionPane.showConfirmDialog(view,
+                    "Cambiar de pestaña descartará las asignaciones sin lanzar.\n¿Continuar?",
+                    "Asignaciones sin lanzar",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (r != JOptionPane.YES_OPTION) {
+                view.show(currentCard);      // deja marcado el botón de la pestaña actual
+                return false;
+            }
+        }
+        if (leavingHeist) heistPresentationCtrl.discardPending();
+
+        currentCard = card;
+        view.show(card);
+        return true;
+    }
 
     public void close() {
         try {

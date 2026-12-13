@@ -1,6 +1,5 @@
 package edu.upc.prop.cluster43_2.presentation.controllers;
 import edu.upc.prop.cluster43_2.domain.controllers.DomainController;
-import edu.upc.prop.cluster43_2.domain.model.Pair;
 import edu.upc.prop.cluster43_2.presentation.ui.HeistPanel;
 
 import javax.swing.*;
@@ -25,8 +24,8 @@ public class HeistPresentationController {
     public void update() {
         view.loadMisions();
     }
-    public Pair<Boolean, Double> assignManual(String mision, String secuaz, String rol) {
-        return domainCtrl.assignManual(mision, secuaz, rol);
+    public boolean assignManual(String mision, String secuaz, String rol) {
+        return domainCtrl.assignManual(mision, secuaz, rol).getKey();
     }
     public void unassignManual(String mision, String secuaz) {
         domainCtrl.unassignManual(mision, secuaz);
@@ -37,11 +36,14 @@ public class HeistPresentationController {
     public void proposeAutomatic(List<String> missions, List<String> henchmen) {
         domainCtrl.proposeAutomatic(missions, henchmen);
     }
-    public void launchPending(){
-        domainCtrl.launchPending();
+    public String launchPending() {
+        return domainCtrl.launchPending();
     }
     public List<String> planHeists() {
         return domainCtrl.planHeists();
+    }
+    public void discardPending() {
+        domainCtrl.discardPending();
     }
 
     // ===============================================================
@@ -71,6 +73,9 @@ public class HeistPresentationController {
     }
     public List<Map<String, String>> getAllMissions() {
         return domainCtrl.getAllMissions();
+    }
+    public boolean hasPendingAssignments() {
+        return !domainCtrl.getPendingTeams().isEmpty();
     }
     public JComponent getPanel() {
         return view.getRoot();

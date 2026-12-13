@@ -114,7 +114,7 @@ public class AutoAssignDialog extends JDialog {
     public void setHenchmen(List<Map<String, String>> henchmen) {
         henchmenModel.setRowCount(0);
         for (Map<String, String> h : henchmen) {
-            henchmenModel.addRow(new Object[]{true, h.get("name"), h.get("role")});
+            henchmenModel.addRow(new Object[]{true, h.get("name"), Constants.ROLE_TEXT.getOrDefault(h.get("role"),h.get("role"))});
         }
     }
 

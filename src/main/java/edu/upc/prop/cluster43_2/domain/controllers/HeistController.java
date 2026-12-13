@@ -239,6 +239,9 @@ public class HeistController {
                 System.out.println("Aviso: La asignacion de la mission "+mis+" no es valida");
             }
         }
+        if (attempts.isEmpty()) {
+            throw new InvalidStateException("No hay ningún equipo completo que lanzar");
+        }
         Round round = null;
         try {
             round = new Round(history.size() + 1, attempts);

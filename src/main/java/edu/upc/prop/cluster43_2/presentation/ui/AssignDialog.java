@@ -3,6 +3,7 @@ package edu.upc.prop.cluster43_2.presentation.ui;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
+import edu.upc.prop.cluster43_2.presentation.controllers.Constants;
 
 import javax.swing.*;
 import java.awt.*;
@@ -71,7 +72,7 @@ public class AssignDialog extends JDialog {
         DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
         for (Map<String, String> h : henchmen) {
             henchmenNames.add(h.get("name"));
-            model.addElement(h.get("name") + " (" + h.get("role") + ")");
+            model.addElement(h.get("name") + " (" + Constants.ROLE_TEXT.getOrDefault(h.get("role"),h.get("role")) + ")");
         }
         henchmenCombo.setModel(model);
     }
