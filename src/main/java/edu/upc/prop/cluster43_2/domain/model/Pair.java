@@ -1,5 +1,8 @@
 package edu.upc.prop.cluster43_2.domain.model;
-
+/**
+ * @author Ángel Espinosa Corrales
+ *
+ * */
 public class Pair<K, V> {
     private K key;
     private V value;

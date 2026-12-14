@@ -10,7 +10,10 @@ import com.mxgraph.util.mxRectangle;
 import com.mxgraph.view.mxGraph;
 import com.mxgraph.swing.mxGraphComponent;
 import com.mxgraph.layout.hierarchical.mxHierarchicalLayout;
-
+/**
+ * @author Ángel Espinosa Corrales
+ *
+ * */
 public class PlanGraphXPanel extends JPanel {
 
     public PlanGraphXPanel(List<String> plan, Map<String, Map<String, String>> info) {
@@ -24,11 +27,10 @@ public class PlanGraphXPanel extends JPanel {
         try {
             for (int i = 0; i < plan.size(); i++) {
                 String name = plan.get(i);
-                vertices.put(name, graph.insertVertex(parent, null,
-                        (i + 1) + ". " + name, 0, 0, 170, 50,
-                        styleFor(info.get(name).get("status"))));
+                vertices.put(name, graph.insertVertex(parent, null, (i + 1) + ". " + name, 0, 0, 170, 50, styleFor(info.get(name).get("status"))));
             }
             for (String name : plan) {
+                //TODO Necesito una funcion que me de los prerequisitos sin necesidad de tratar string
                 String raw = info.get(name).get("prerequisites").replace("[", "").replace("]", "");
                 for (String p : raw.split(",")) {
                     p = p.trim();
@@ -41,11 +43,9 @@ public class PlanGraphXPanel extends JPanel {
             graph.getModel().endUpdate();
         }
 
-        // la parte que ahorra trabajo: el layout por capas, de izquierda a derecha
         new mxHierarchicalLayout(graph, SwingConstants.WEST).execute(parent);
 
-// colocar el grafo con un margen de 20 px respecto a la esquina
-        Object[] cells = graph.getChildCells(parent);          // nodos y flechas
+        Object[] cells = graph.getChildCells(parent);
         mxRectangle b = graph.getBoundingBoxFromGeometry(cells);
         graph.moveCells(cells, 20 - b.getX(), 20 - b.getY());
         setPreferredSize(new Dimension((int) b.getWidth() + 60, (int) b.getHeight() + 60));

@@ -29,6 +29,7 @@ public class MissionPresentationController {
         view.setOnCreate(this::openCreateDialog);
         view.setOnShowUnlocks(this::showPotentialUnlocks);
         view.setOnShowPrerequisites(this::showPrerequisites);
+        view.setOnShowMissionAttempts(this::showMissionAttempts);
     }
 
     // ===============================================================
@@ -78,6 +79,16 @@ public class MissionPresentationController {
     public void showPrerequisites(String name) {
         List<Map<String, String>> prerequisites = domainCtrl.getPrerequisiteChain(name);
         view.showPrerequisites(name, prerequisites);
+    }
+
+    // intentos de 'name' en orden cronologico, cada uno con su equipo
+    public void showMissionAttempts(String name) {
+        List<Map<String, String>> attempts = domainCtrl.getMissionAttempts(name);
+        List<List<Map<String, String>>> teams = new ArrayList<>();
+        for (Map<String, String> attempt : attempts) {
+            teams.add(domainCtrl.getMissionAttemptTeam(name, Integer.parseInt(attempt.get("number"))));
+        }
+        view.showMissionAttempts(name, attempts, teams);
     }
 
     // metodo para mostrar ventana de creacion de misione manual

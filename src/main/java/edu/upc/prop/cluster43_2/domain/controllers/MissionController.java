@@ -42,6 +42,44 @@ public class MissionController {
             Map<String, Integer> requiredRoles,
             List<String> prereqs
     ) {
+        insertMission(name, loot, failureProb, requiredRoles, prereqs);
+        this.updateImpact(name);
+    }
+
+    /**
+     * Restaura una mision guardada (ya deberia tener impacto materializado).
+
+     * @param name nombre de la mision
+     * @param loot botin asociado a la mision
+     * @param failureProb probabilidad de fallo de la mision, dentro del rango [0.0, 1.0]
+     * @param requiredRoles equipo necesario
+     * @param prereqs nombres de las misiones que seran prerequisitos de la nueva
+     * @param impact impacto guardado
+     *
+     * @throws AlreadyExistsException si ya existe una mision con ese nombre
+     * @throws InvalidDataException si algun dato de la mision o de sus prerrequisitos no es valido
+     * @throws NotFoundException si algun prerrequisito no existe
+     */
+    public void restoreMission(
+            String name,
+            double loot,
+            double failureProb,
+            Map<String, Integer> requiredRoles,
+            List<String> prereqs,
+            double impact
+    ) {
+        Mission mission = this.insertMission(name, loot, failureProb, requiredRoles, prereqs);
+        mission.setImpact(impact);
+    }
+
+    // Valida los datos e inserta la mision en el grafo con sus prerrequisitos, sin calcular el impacto
+    private Mission insertMission(
+            String name,
+            double loot,
+            double failureProb,
+            Map<String, Integer> requiredRoles,
+            List<String> prereqs
+    ) {
         if (name == null) throw new InvalidDataException("Mission name can't be null");
         if (requiredRoles == null) throw new InvalidDataException("requiredRoles can't be null");
         if (prereqs == null) throw new InvalidDataException("prereqs can't be null");
@@ -106,7 +144,7 @@ public class MissionController {
 
         graph.addNode(mission.getName(),mission);
         for (Mission prerequisite : prerequisites) graph.addEdge(prerequisite.getName(), mission.getName());
-
+        return mission;
     }
 
 
@@ -276,6 +314,9 @@ public class MissionController {
             for (String id : inserted) graph.removeNode(id);
             throw new DomainException("Error during mission insertion: " + e.getMessage(), e);
         }
+
+        // calculamos y ponemos impacto materializado
+        for (String name : inserted) this.getMission(name).setImpact(computeImpact(name));
     }
 
     /**
@@ -288,6 +329,20 @@ public class MissionController {
      * @throws NotFoundException si no existe ninguna mision con ese nombre
      */
     public void archiveMission(String name) {
+        this.getMission(name).archive();
+        this.updateImpact(name);
+    }
+
+    /**
+     * Archiva una mision guardada sin recalcular impactos.
+     * Pensado para la carga de datos guardados.
+     * @param name nombre de la mision a archivar
+     *
+     * @throws InvalidStateException si se intenta archivar una mision completada
+     * @throws InvalidDataException si name es null
+     * @throws NotFoundException si no existe ninguna mision con ese nombre
+     */
+    public void restoreArchived(String name) {
         this.getMission(name).archive();
     }
 
@@ -348,9 +403,11 @@ public class MissionController {
     public Attempt getAttempt(String missionName, int number) {
         Mission m = this.getMission(missionName);
         try {
-            return m.getAttempts().get(number);
+            // los intentos se numeran desde 1
+            return m.getAttempts().get(number - 1);
         } catch (IndexOutOfBoundsException e) {
-            throw new InvalidDataException(number + " - Index out of bounds for attempts in mission " + missionName);
+            throw new InvalidDataException("Provided number "+number+" , accesed index "+ (number - 1) +
+                    " - Index out of bounds for attempts in mission " + missionName);
         }
 
     }
@@ -453,7 +510,7 @@ public class MissionController {
      *
      * Todos los attempts de las misiones no completadas son fallos,
      * si la mision esta completada su ultimo attempt NO es un fallo.
-     * Se devuelven las primeros como maximo num misiones, tambien las que no tienen ningun fallo.
+     * Se devuelven como maximo num misiones, las misiones sin fracasos no aparecen.
      * @param num numero maximo de elementos a devolver, si es menor al tamano total de la lista se elimina el sobrante
      * @return lista ordenada por misiones con mayor numero de fallos; en caso de empate, por nombre
      *
@@ -461,22 +518,24 @@ public class MissionController {
      */
     public List<Mission> getTopHotspots(int num) {
         if (num < 0) throw new InvalidDataException("List limit amount has to be greater or equal than 0: " + num);
-        record Pair(Mission mission, int failures){};
+        record MissionFailures(Mission mission, int failures){}
 
         // calculamos failures
-        List<Pair> result = new ArrayList<>();
-        for (Mission m : graph.getAll()) result.add(new Pair(m,m.getFailureCount()));
+        List<MissionFailures> result = new ArrayList<>();
+        for (Mission m : graph.getAll()) {
+            int failures = m.getFailureCount();
+            if (failures > 0) result.add(new MissionFailures(m, failures));
+        }
 
         // ordenamos record temportal y al final lo devolvemos al objeto mission acotando segun num
         List<Mission> resultList = result.stream().sorted(
-                Comparator.comparingInt(Pair::failures).reversed().thenComparing(e -> e.mission().getName())
-        ).map(Pair::mission).toList();
-
+                Comparator.comparingInt(MissionFailures::failures).reversed().thenComparing(e -> e.mission().getName())
+        ).map(MissionFailures::mission).toList();
         return resultList.subList(0, Math.min(num, resultList.size()));
     }
 
     /**
-     * Devuelve las misiones ya ejecutadas (COMPLETED o FAILED).
+     * Devuelve las misiones planificadas o ejecutadas, todas menos las archivadas que nunca se han intentado.
      * @param num numero maximo de elementos a devolver, si es menor al tamano total de la lista se elimina el sobrante.
      * @return misiones ordenadas por botin descendente; en caso de empate, por nombre
      *
@@ -486,8 +545,7 @@ public class MissionController {
         if (num < 0) throw new InvalidDataException("List limit amount has to be greater or equal than 0: " + num);
 
         List<Mission> resultList =  graph.getAll().stream().filter(m ->
-                        m.getStatus() == MissionStatus.COMPLETED ||
-                        m.getStatus() == MissionStatus.FAILED)
+                        !m.isArchived() || m.getNumAttempts() > 0)
                 .sorted(
                         Comparator.comparingDouble(Mission::getLoot).reversed().thenComparing(Mission::getName)
                 ).toList();
@@ -571,6 +629,24 @@ public class MissionController {
      * @throws NotFoundException si no existe ninguna mision con ese nombre
      */
     public double getMissionImpact(String name) {
+        return this.getMission(name).getImpact();
+    }
+
+    /**
+     * Funcion para materializar el impacto de una mision.
+     *
+     * @param name nombre la mision
+     * @throws InvalidDataException si name es null
+     * @throws NotFoundException si no existe ninguna mision con ese nombre
+     */
+    private void updateImpact(String name) {
+        this.getMission(name).setImpact(computeImpact(name));
+        for (Mission ancestor : graph.ancestors(name)) {
+            ancestor.setImpact(computeImpact(ancestor.getName()));
+        }
+    }
+
+    private double computeImpact(String name) {
         Set<String> visited = new HashSet<>();
         Deque<Mission> St = new ArrayDeque<>();
         St.push(this.getMission(name));

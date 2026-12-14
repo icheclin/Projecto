@@ -1,5 +1,6 @@
 package edu.upc.prop.cluster43_2.domain.model;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import edu.upc.prop.cluster43_2.domain.exceptions.*;
 
@@ -15,6 +16,7 @@ public class Attempt {
     private boolean isSuccessful;
     private double loot;
     private double donShare;
+    private LocalDateTime timeStamp;
 
     // Auxiliary:
     private final Map<Henchman, Role> assignments;
@@ -45,33 +47,6 @@ public class Attempt {
     }
 
     /**
-     * Constructor copia de attempt.
-     *
-     * @param a Attempt del cual se va a copiar.
-     * @throws NullPointerException si m es null
-     */
-    public Attempt(Attempt a) {
-        if (a == null) throw new InvalidDataException("Attempt to copy can't be null");
-        this.mission = a.mission;
-        this.attemptNumber = a.attemptNumber;
-        this.status = a.status;
-        if (a.status != AttemptStatus.PENDING) {
-            this.isSuccessful = a.isSuccessful;
-            this.loot = a.loot;
-            this.donShare = a.donShare;
-        }
-        this.assignments = Map.copyOf(a.assignments);
-        this.remainingAssignments = a.remainingAssignments.clone();
-        this.participation = new ArrayList<>();
-        // TODO: Hay que decidir si se tienen que generar nuevos participations o no.
-        for (Participation p: a.participation) {
-            participation.add(new Participation(this, p));
-        }
-    }
-
-    //TODO: Constructor de attempts completos, para los imports.
-
-    /**
      * Constructor completo de attempt.
      *
      * @param mission misión de la cual se hace el intento.
@@ -91,12 +66,14 @@ public class Attempt {
             Map<Henchman, Role> assignments,
             boolean isSuccessful,
             double loot,
-            double donShare
+            double donShare,
+            LocalDateTime timeStamp
     ) {
         // 1. Validamos los parámetros.
         Objects.requireNonNull(mission, "Attempt's mission can't be null.");
         Objects.requireNonNull(status, "Attempt's status can't be null.");
         Objects.requireNonNull(assignments, "Attempt's assignments can't be null.");
+        if (status != AttemptStatus.PENDING) Objects.requireNonNull(timeStamp, "Resolved attempt's timeStamp can't be null.");
         if (attemptNumber < 0) throw new InvalidDataException("Attempt's number can't be negative.");
         if (!Double.isFinite(loot) || loot < 0) throw new InvalidDataException("Attempt's loot can't be negative or infinite.");
         if (!Double.isFinite(donShare) || donShare < 0) throw new InvalidDataException("Attempt's donShare can't be negative or infinite.");
@@ -149,6 +126,7 @@ public class Attempt {
         this.assignments = assig;
         this.remainingAssignments = remaining;
         this.participation = parts;
+        this.timeStamp = timeStamp;
     }
 
     // ===================================================
@@ -252,9 +230,10 @@ public class Attempt {
      *                               lanzable o no es el siguiente intento a resolver de la misión
      * @throws InvalidDataException si el pago calculado para algún secuaz no es válido
      */
-    public boolean resolve(Random rng) {
+    public boolean resolve(Random rng, LocalDateTime timeStamp) {
         // 1. Validamos todas las variables possibles.
         Objects.requireNonNull(rng, "In resolve, Rng can't be null.");
+        Objects.requireNonNull(timeStamp, "Attempt's resolution timestamp can't be null");
         if (this.status != AttemptStatus.PENDING)
             throw new InvalidStateException("Can't resolve as this attempt isn't pending");
         if (!this.isValid())
@@ -289,6 +268,7 @@ public class Attempt {
         this.loot = newLoot;
         this.donShare = newDonShare;
         this.status = success ? AttemptStatus.SUCCEEDED : AttemptStatus.FAILED;
+        this.timeStamp = timeStamp;
 
         for (Participation p : newParticipation) {
             p.getHenchman().addParticipation(p);
@@ -309,6 +289,12 @@ public class Attempt {
 
     public AttemptStatus getStatus() {
         return status;
+    }
+
+    public LocalDateTime getTimeStamp() {
+        if (this.status == AttemptStatus.PENDING)
+            throw new InvalidStateException("El Attempt aun no se ha resuelto y se ha intentado obtener su timestamp.");
+        return timeStamp;
     }
 
     public boolean getIsSuccessful() {
@@ -349,22 +335,6 @@ public class Attempt {
 
     public Mission getMission() {
         return mission;
-    }
-
-    /**
-     * Devuelve los datos de un attempt:
-     * @return Un mapa con valores relevantes de attempt, Datos disponibles: missionname, number, status, loot, donshare, successrate.
-     */
-    public Map<String, String> getInfo() {
-
-        Map<String, String> info = new LinkedHashMap<>();
-        info.put("missionname", mission.getName());
-        info.put("number", Integer.toString(attemptNumber));
-        info.put("status", status.name());
-        info.put("loot", Double.toString(loot));
-        info.put("donshare", Double.toString(donShare));
-        info.put("successrate", Double.toString(successProbability() * 100));
-        return info;
     }
 
     public String toString() {

@@ -3,11 +3,10 @@ package edu.upc.prop.cluster43_2.presentation.ui;
 import com.intellij.uiDesigner.core.GridConstraints;
 import com.intellij.uiDesigner.core.GridLayoutManager;
 import com.intellij.uiDesigner.core.Spacer;
+import edu.upc.prop.cluster43_2.presentation.controllers.Constants;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.text.NumberFormat;
 import java.util.List;
@@ -21,25 +20,22 @@ import java.util.function.Consumer;
 public class DashboardPanel {
     // ==================== Añadidos por Designer ====================
     private JPanel root;
-    private JLabel titleLabel;
-    private JLabel summaryHeader;
     private JPanel mainPanel;
     private JPanel summarySection;
+    private JPanel nextHeistSection;
     private JPanel rankingsSection;
     private JPanel balanceBlock;
-    private JTabbedPane rankingTabs;
-    private JComboBox<Integer> showAmountComboBox;
-    private JLabel rankingsHeader;
-    private JLabel showAmountLabel;
-    private JTable hotSpotsTable;
     private JPanel missionBlock;
     private JPanel heistBlock;
     private JPanel henchmanBlock;
-    private JPanel nextHeistSection;
+    private JLabel titleLabel;
+    private JLabel summaryHeader;
+    private JLabel rankingsHeader;
+    private JLabel showAmountLabel;
     private JLabel nextHeistHeader;
     private JLabel nextHeistLabel;
-    private JTable historicalHitsTable;
-    private JTable operativesTable;
+    private JTabbedPane rankingTabs;
+    private JComboBox<Integer> showAmountComboBox;
 
     // =========================== Resumen ===========================
     // Balance
@@ -68,13 +64,6 @@ public class DashboardPanel {
     }
 
     // ===============================================================
-    // Constantes
-    // ===============================================================
-    private static final float SECTION_HEADER_SIZE = 15f;
-    private static final float TITLE_SIZE = 22f;
-    private static final String EMPTY_VALUE = "—";
-
-    // ===============================================================
     // Funciones Init
     // ===============================================================
 
@@ -83,18 +72,18 @@ public class DashboardPanel {
      */
     private void initComponents() {
         // Title:
-        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, TITLE_SIZE));
+        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, Constants.TITLE_SIZE));
 
         // Headers:
-        summaryHeader.setFont(summaryHeader.getFont().deriveFont(Font.BOLD, SECTION_HEADER_SIZE));
-        rankingsHeader.setFont(rankingsHeader.getFont().deriveFont(Font.BOLD, SECTION_HEADER_SIZE));
-        nextHeistHeader.setFont(nextHeistHeader.getFont().deriveFont(Font.BOLD, SECTION_HEADER_SIZE));
+        summaryHeader.setFont(summaryHeader.getFont().deriveFont(Font.BOLD, Constants.SECTION_HEADER_SIZE));
+        rankingsHeader.setFont(rankingsHeader.getFont().deriveFont(Font.BOLD, Constants.SECTION_HEADER_SIZE));
+        nextHeistHeader.setFont(nextHeistHeader.getFont().deriveFont(Font.BOLD, Constants.SECTION_HEADER_SIZE));
 
         // Amount Selector:
         showAmountComboBox.setModel(new DefaultComboBoxModel<>(new Integer[]{5, 10, 20}));
 
         // Next Heist:
-        nextHeistLabel.setText(EMPTY_VALUE);
+        nextHeistLabel.setText(Constants.EMPTY_VALUE);
     }
 
     private void initSummaryBlocks() {
@@ -133,8 +122,8 @@ public class DashboardPanel {
 
     private void initRankings() {
         hotspotsRanking = RankingPanel.builder()
-                .columns("Misión", "Intentos")
-                .keys("name", "attempts")
+                .columns("Misión", "Fracasos")
+                .keys("name", "failures")
                 .highlight(3, RankingPanel.Highlight.BOLD, RankingPanel.Highlight.SEPARATOR, RankingPanel.Highlight.BACKGROUND)
                 .build();
         historicHitsRanking = RankingPanel.builder()
@@ -170,7 +159,7 @@ public class DashboardPanel {
     private JLabel addStat(JPanel block, String name) {
         // Creamos las label:
         JLabel nameLabel = new JLabel(name);
-        JLabel valueLabel = new JLabel(EMPTY_VALUE);
+        JLabel valueLabel = new JLabel(Constants.EMPTY_VALUE);
         valueLabel.setFont(valueLabel.getFont().deriveFont(Font.BOLD, valueLabel.getFont().getSize()));
         valueLabel.setHorizontalAlignment(SwingConstants.RIGHT);
 
@@ -183,12 +172,12 @@ public class DashboardPanel {
     }
 
     private String formatNumber(Number n) {
-        if (n == null) return EMPTY_VALUE;
+        if (n == null) return Constants.EMPTY_VALUE;
         else return NumberFormat.getNumberInstance().format(n);
     }
 
     private String formatPercent(Double rate) {
-        if (rate == null) return EMPTY_VALUE;
+        if (rate == null) return Constants.EMPTY_VALUE;
         else return NumberFormat.getPercentInstance().format(rate);
     }
 
@@ -245,7 +234,7 @@ public class DashboardPanel {
     }
 
     public void updateNextHeist(String recommended) {
-        nextHeistLabel.setText(Objects.requireNonNullElse(recommended, EMPTY_VALUE));
+        nextHeistLabel.setText(Objects.requireNonNullElse(recommended, Constants.EMPTY_VALUE));
     }
 
     public void setOnShowAmountChange(Consumer<Integer> handler) {
@@ -269,6 +258,7 @@ public class DashboardPanel {
         operativesRanking.setEntries(input);
     }
 
+    // ============================ Otros  ===========================
     /**
      * Devuelve el panel raiz para anadirlo a la ventana principal.
      */

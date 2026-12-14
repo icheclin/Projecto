@@ -1,0 +1,12 @@
+Descripcion:
+Directorio que contiene todos los tests de todas las clases.
+
+Ficheros:
+- AttemptTest: Tests de la clase Attempt.
+- GraphTest: Tests de la clase Graph.
+- HenchmanTest: Tests de la clase Henchman.
+- MissionStatusTest: Tests del enum MissionStatus.
+- MissionTest: Tests de la clase Mission.
+- ParticipationTest: Tests de la clase Participation.
+- RoleTest: Tests del enum Role.
+- RoundTest: Tests de la clase Round.

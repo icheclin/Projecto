@@ -2,6 +2,7 @@ Descripcion:
 Directorio que contiene todos los tests de todos los algoritmos.
 
 Ficheros:
-- AutoassignerTest: Tests del algoritmo Autoassigner.
+- AutoAssignerTest: Tests del algoritmo AutoAssigner.
+- CriterionTest: Tests del enum Criterion.
 - HeistPlannerTest: Tests del algoritmo HeistPlanner.
 - LootCriterionTest: Tests del algoritmo LootCriterion.

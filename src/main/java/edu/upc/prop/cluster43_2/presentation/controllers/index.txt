@@ -1,0 +1,11 @@
+Descripcion:
+Directorio que contiene todos los controladores de la capa de presentacion.
+
+Ficheros:
+- Constants: Constantes de la capa de presentacion, como los textos de los roles y de los estados.
+- DashboardPresentationController: Controlador encargado de gestionar el panel del dashboard.
+- DataPresentationController: Controlador de momento vacio, pensado para la gestion de datos.
+- HeistPresentationController: Controlador encargado de gestionar el panel de planificacion de golpes.
+- HenchmanPresentationController: Controlador encargado de gestionar el panel de secuaces.
+- MissionPresentationController: Controlador encargado de gestionar el panel de misiones.
+- PresentationController: Controlador principal de la capa de presentacion. Crea el resto de controladores y la ventana principal.

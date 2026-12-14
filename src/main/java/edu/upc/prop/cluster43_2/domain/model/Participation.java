@@ -1,6 +1,8 @@
 package edu.upc.prop.cluster43_2.domain.model;
 
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**

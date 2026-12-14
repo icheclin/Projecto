@@ -2,12 +2,13 @@ Descripcion:
 Directorio que contiene las clases del modelo del dominio.
 
 Ficheros:
-- Attempt: Codigo de la clase Attempt.
-- AttemptStatus: Codigo del enum AttemptStatus.
-- Graph: Codigo de la clase Graph.
-- Henchman: Codigo de la clase Henchman.
-- Mission: Codigo de la clase Mission.
-- MissionStatus: Codigo de la clase MissionStatus.
-- Participation: Codigo de la clase Participation.
-- Role: Codigo del enum Role.
-- Round: Codigo de la clase Round.
+- Attempt: Codigo de la clase Attempt, que representa los intentos de las misiones.
+- AttemptStatus: Codigo del enum AttemptStatus, que representa los estados de un intento.
+- Graph: Codigo de la clase Graph, un grafo dirigido aciclico generico que se usa para representar las dependencias entre misiones.
+- Henchman: Codigo de la clase Henchman, que representa los secuaces de la organizacion.
+- Mission: Codigo de la clase Mission, que representa las misiones del sistema.
+- MissionStatus: Codigo del enum MissionStatus, que representa los estados de una mision.
+- Pair: Codigo de la clase Pair, clase auxiliar que guarda un par clave-valor.
+- Participation: Codigo de la clase Participation, que representa la participacion de un secuaz en un intento.
+- Role: Codigo del enum Role, que representa las especialidades de los secuaces.
+- Round: Codigo de la clase Round, que representa una ronda de intentos lanzados a la vez.

@@ -6,7 +6,9 @@ import edu.upc.prop.cluster43_2.domain.exceptions.FileFormatException;
 import edu.upc.prop.cluster43_2.domain.exceptions.InvalidDataException;
 import edu.upc.prop.cluster43_2.domain.exceptions.InvalidStateException;
 import edu.upc.prop.cluster43_2.domain.exceptions.NotFoundException;
+import edu.upc.prop.cluster43_2.domain.model.Attempt;
 import edu.upc.prop.cluster43_2.domain.model.Henchman;
+import edu.upc.prop.cluster43_2.domain.model.Participation;
 import edu.upc.prop.cluster43_2.domain.model.Role;
 
 import java.util.*;
@@ -102,8 +104,7 @@ public class HenchmanController {
                     throw new AlreadyExistsException("A henchman with this name already exists: " + name);
                 }
                 imported.put(name, henchman);
-            }
-            catch (DomainException e) {
+            } catch (DomainException e) {
                 throw new FileFormatException(i + 1, e.getMessage(), e);
             }
         }
@@ -123,6 +124,20 @@ public class HenchmanController {
      */
     public double accountBalance(String name) {
         return getHenchman(name).getBalance();
+    }
+
+    /**
+     * Devuelve la hoja de servicios de un secuaz: el número de veces que ha participado en un golpe.
+     * <p>
+     * Cuenta cada participación, así que si participa en varios intentos de la misma misión cuenta cada uno.
+     *
+     * @param name nombre del secuaz
+     * @return el número de participaciones
+     * @throws InvalidDataException si el nombre es nulo o está vacío
+     * @throws NotFoundException si no existe ningún secuaz con ese nombre
+     */
+    public int serviceRecord(String name) {
+        return getHenchman(name).getParticipationCount();
     }
 
     /**
@@ -181,10 +196,10 @@ public class HenchmanController {
     }
 
     /**
-     * Devuelve los n secuaces con mayor saldo.
+     * Devuelve los n secuaces que han participado en más golpes.
      *
      * @param n número de secuaces a devolver
-     * @return copia de la lista, en orden descendente por saldo; vacía si no hay
+     * @return copia de la lista, de más a menos participaciones y, si empatan, por orden alfabético; vacía si no hay
      * @throws InvalidDataException si {@code n} es negativo
      */
     public List<Henchman> topOperatives(int n) {
@@ -192,8 +207,46 @@ public class HenchmanController {
             throw new InvalidDataException("n must be non-negative");
         }
         List<Henchman> sortedHenchmen = new ArrayList<>(henchmen.values());
-        sortedHenchmen.sort(Comparator.comparingDouble(Henchman::getBalance).reversed());
+        sortedHenchmen.sort(Comparator.comparingInt(Henchman::getParticipationCount).reversed()
+                .thenComparing(Henchman::getName));
         return sortedHenchmen.subList(0, Math.min(n, sortedHenchmen.size()));
+    }
+
+    /**
+     * Devuelve los compañeros de un secuaz: los secuaces con los que ha coincidido en algún intento ya resuelto.
+     * El primero de la lista es el cómplice habitual.
+     *
+     * @param name nombre del secuaz
+     * @return por cada compañero, su nombre y el número de misiones distintas compartidas, de más a menos misiones
+     * y, en caso de empate, por orden alfabético; vacía si no ha coincidido con nadie
+     * @throws InvalidDataException si el nombre es nulo o está vacío
+     * @throws NotFoundException si no existe ningún secuaz con ese nombre
+     */
+    public List<Map.Entry<String, Integer>> accomplices(String name) {
+        List<Map.Entry<String, Integer>> accomplices = new ArrayList<>();
+        for (Map.Entry<String, Set<String>> accomplice : sharedMissions(getHenchman(name)).entrySet()) {
+            accomplices.add(Map.entry(accomplice.getKey(), accomplice.getValue().size()));
+        }
+        // La ordenación es estable: en caso de empate se mantiene el orden alfabético del TreeMap
+        accomplices.sort(Map.Entry.<String, Integer>comparingByValue().reversed());
+        return accomplices;
+    }
+
+    // Devuelve, por cada compañero del secuaz, ordenados por nombre, las misiones que han compartido
+    private static TreeMap<String, Set<String>> sharedMissions(Henchman henchman) {
+        TreeMap<String, Set<String>> missionsByAccomplice = new TreeMap<>();
+        for (Participation participation : henchman.getParticipations()) {
+            Attempt attempt = participation.getAttempt();
+            for (Participation accompliceParticipation : attempt.getParticipation()) {
+                Henchman accomplice = accompliceParticipation.getHenchman();
+                // Se compara por identidad porque se busca al propio secuaz dentro de su intento
+                if (accomplice != henchman) {
+                    missionsByAccomplice.computeIfAbsent(accomplice.getName(), key -> new HashSet<>())
+                            .add(attempt.getMission().getName());
+                }
+            }
+        }
+        return missionsByAccomplice;
     }
 
     // Valida que el nombre no sea nulo ni vacío, y devuelve el nombre sin espacios al principio y al final
@@ -232,8 +285,7 @@ public class HenchmanController {
         try {
             Role.parse(text);
             return true;
-        }
-        catch (InvalidDataException e) {
+        } catch (InvalidDataException e) {
             return false;
         }
     }
@@ -242,8 +294,7 @@ public class HenchmanController {
     private static Integer parseAge(String text) {
         try {
             return Integer.valueOf(text);
-        }
-        catch (NumberFormatException e) {
+        } catch (NumberFormatException e) {
             throw new InvalidDataException("Age must be an integer: " + text);
         }
     }

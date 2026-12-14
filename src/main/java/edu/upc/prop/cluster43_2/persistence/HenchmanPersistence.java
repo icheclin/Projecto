@@ -2,15 +2,17 @@ package edu.upc.prop.cluster43_2.persistence;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import edu.upc.prop.cluster43_2.domain.controllers.HenchmanController;
 import edu.upc.prop.cluster43_2.domain.model.Henchman;
+import edu.upc.prop.cluster43_2.persistence.FileData.HenchmanData;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import static edu.upc.prop.cluster43_2.persistence.JsonFields.*;
 
 /**
- * Conversión entre los secuaces del sistema y su representacion en JSON.
+ * Conversión entre los henchman del sistema y su representacion en JSON.
  * Formato de cada entrada: {@code {name, specialty, age, phone, balance, liquidated}}.
  * {@code age} y {@code phone} se omiten si no tienen valor.
  * Las participaciones se reconstruyen a partir de los intentos ({@link RoundPersistence}).
@@ -28,14 +30,14 @@ class HenchmanPersistence {
     private static final String LIQUIDATED = "liquidated";
 
     /**
-     * Convierte todos los secuaces a JSON.
+     * Convierte todos los henchman a JSON.
      *
-     * @param hc controlador de secuaces
-     * @return array con una entrada por secuaz
+     * @param henchmen secuaces a guardar
+     * @return array con una entrada por henchman
      */
-    public JsonArray toJson(HenchmanController hc) {
+    public JsonArray toJson(List<Henchman> henchmen) {
         JsonArray array = new JsonArray();
-        for (Henchman h : hc.getHenchmen()) {
+        for (Henchman h : henchmen) {
             JsonObject obj = new JsonObject();
             obj.addProperty(NAME, h.getName());
             obj.addProperty(SPECIALTY, h.getSpecialty().name());
@@ -49,31 +51,29 @@ class HenchmanPersistence {
     }
 
     /**
-     * Da de alta en el sistema los secuaces guardados.
-     * El controlador no contiene ninguno de los secuaces guardados.
+     * Lee los henchman guardados en archivo
      *
      * @param array secuaces leídos de {@value #FILE_NAME}
      * @param file ruta del fichero para los mensajes de error
-     * @param hc henchman controller
-     * @throws PersistenceException si alguna entrada tiene errores
+     * @return datos de cada henchman
+     * @throws PersistenceException si alguna entrada no tiene el formato correcto
      */
-    public void restore(JsonArray array, Path file, HenchmanController hc) {
+    public List<HenchmanData> fromJson(JsonArray array, Path file) {
+        List<HenchmanData> result = new ArrayList<>();
         for (int i = 0; i < array.size(); i++) {
             try {
                 JsonObject obj = asObject(array.get(i));
-                String name = requireString(obj, NAME);
-                Integer age = isPresent(obj, AGE) ? requireInt(obj, AGE) : null;
-                String phone = isPresent(obj, PHONE) ? requireString(obj, PHONE) : null;
-                String specialty = requireString(obj, SPECIALTY);
-                double balance = requireDouble(obj, BALANCE);
-                boolean liquidated = requireBoolean(obj, LIQUIDATED);
-
-                hc.hireHenchman(name, specialty, age, phone);
-                if (balance != 0) hc.getHenchman(name).addEarnings(balance);
-                if (liquidated) hc.liquidateHenchman(name);
+                result.add(new HenchmanData(
+                        requireString(obj, NAME),
+                        requireString(obj, SPECIALTY),
+                        isPresent(obj, AGE) ? requireInt(obj, AGE) : null,
+                        isPresent(obj, PHONE) ? requireString(obj, PHONE) : null,
+                        requireDouble(obj, BALANCE),
+                        requireBoolean(obj, LIQUIDATED)));
             } catch (RuntimeException e) {
                 throw new PersistenceException(file, "entry " + (i + 1) + ": " + e.getMessage(), e);
             }
         }
+        return result;
     }
 }

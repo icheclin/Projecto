@@ -14,7 +14,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
+/**
+ * @author Ángel Espinosa Corrales
+ *
+ * */
 public class HeistPanel {
     private final HeistPresentationController ctrl;
     private JPanel root;
@@ -98,28 +101,30 @@ public class HeistPanel {
     public void loadMisions() {
         tableModel.setRowCount(0);
         List<Map<String, String>> missions = ctrl.getLaunchableMissions(true);
-        if(missions.isEmpty()){
+        if (missions.isEmpty()) {
             emptyMissionPanel.setVisible(true);
             splitPane.setVisible(false);
-        }else {
+        } else {
             emptyMissionPanel.setVisible(false);
             splitPane.setVisible(true);
-        for (Map<String, String> m : missions) {
-            String name = m.get("name");
-            int assigned = ctrl.getAssignments(name).size();
-            int missing = ctrl.getRemainingRoles(name).values().stream()
-                    .mapToInt(Integer::intValue).sum();
-            tableModel.addRow(new Object[]{
-                    Constants.STATUS_TEXT.getOrDefault(m.get("status"), m.get("status")),
-                    name,
-                    Double.parseDouble(m.get("loot")),
-                    Integer.parseInt(m.get("attempts")),
-                    new TeamCount(assigned, assigned + missing)
-            });
-        }
-        if (tableModel.getRowCount() > 0 && missionTable.getSelectedRow() < 0) {
-            missionTable.setRowSelectionInterval(0, 0);
-        }
+            for (Map<String, String> m : missions) {
+                String name = m.get("name");
+                int assigned = ctrl.getAssignments(name).size();
+                int missing = 0;
+                for (int roleCount : ctrl.getRemainingRoles(name).values()) {
+                    missing += roleCount;
+                }
+                tableModel.addRow(new Object[]{
+                        Constants.STATUS_TEXT.getOrDefault(m.get("status"), m.get("status")),
+                        name,
+                        Double.parseDouble(m.get("loot")),
+                        Integer.parseInt(m.get("attempts")),
+                        new TeamCount(assigned, assigned + missing)
+                });
+            }
+            if (tableModel.getRowCount() > 0 && missionTable.getSelectedRow() < 0) {
+                missionTable.setRowSelectionInterval(0, 0);
+            }
         }
     }
 
@@ -228,6 +233,7 @@ public class HeistPanel {
         AutoAssignDialog d = new AutoAssignDialog(SwingUtilities.getWindowAncestor(root));
         d.setMissions(misiones);
         d.setHenchmen(secuaces);
+        d.setStrategy(ctrl.getStrategyNames());
         d.open();
         if (!d.isAccepted()) return;
 
@@ -265,31 +271,23 @@ public class HeistPanel {
             return;
         }
         StringBuilder msg = new StringBuilder();
-        msg.append("Se lanzarán ").append(completos).append(" misión(es) con el equipo completo.\n")
-                .append("Una vez lanzadas, las asignaciones se descartarán y no se podrá deshacer.");
+        msg.append("Se lanzarán ").append(completos).append(" misión(es) con el equipo completo.\n").append("Una vez lanzadas, las asignaciones se descartarán y no se podrá deshacer.");
         if (incompletos > 0) {
-            msg.append("\n\n").append(incompletos)
-                    .append(" misión(es) con el equipo incompleto no se lanzarán y también se descartarán.");
+            msg.append("\n\n").append(incompletos).append(" misión(es) con el equipo incompleto no se lanzarán y también se descartarán.");
         }
 
         Object[] opciones = {"Lanzar", "Cancelar"};
-        int r = JOptionPane.showOptionDialog(root, msg.toString(), "Confirmar lanzamiento",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE,
-                null, opciones, opciones[1]);
+        int r = JOptionPane.showOptionDialog(root, msg.toString(), "Confirmar lanzamiento", JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, opciones, opciones[1]);
         if (r != 0) return;
         try {
             String resultado = ctrl.launchPending();
             reloadKeepingSelection();
-            showText("Resultado de la ronda", resultado);
+            JTextArea area = new JTextArea(resultado, 15, 50);
+            area.setEditable(false);
+            JOptionPane.showMessageDialog(root, new JScrollPane(area), "Resultado de la ronda", JOptionPane.INFORMATION_MESSAGE);
         } catch (RuntimeException ex) {
             JOptionPane.showMessageDialog(root, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
-    }
-
-    private void showText(String title, String text) {
-        JTextArea area = new JTextArea(text, 15, 50);
-        area.setEditable(false);
-        JOptionPane.showMessageDialog(root, new JScrollPane(area), title, JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void planHeist() {
@@ -318,7 +316,6 @@ public class HeistPanel {
 
         PlanDialog dialog = new PlanDialog(SwingUtilities.getWindowAncestor(root));
         dialog.setPlan(filas);
-        dialog.setGraph(new PlanGraphPanel(plan, porNombre));
         dialog.setGraph(new PlanGraphXPanel(plan, porNombre));
         dialog.open();
     }
@@ -327,7 +324,7 @@ public class HeistPanel {
         int row = missionTable.getSelectedRow();
         if (row < 0) return null;
         int modelRow = missionTable.convertRowIndexToModel(row);
-        return (String) tableModel.getValueAt(modelRow, 1);   // columna 1 = "Misión"
+        return (String) tableModel.getValueAt(modelRow, 1);
     }
 
     private Map<String, String> missionInfo(String name) {
@@ -343,7 +340,7 @@ public class HeistPanel {
         if (sel != null) {
             for (int i = 0; i < tableModel.getRowCount(); i++) {
                 if (tableModel.getValueAt(i, 1).equals(sel)) {
-                    int viewRow = missionTable.convertRowIndexToView(i);   // al revés que antes
+                    int viewRow = missionTable.convertRowIndexToView(i);
                     missionTable.setRowSelectionInterval(viewRow, viewRow);
                     break;
                 }
@@ -353,9 +350,7 @@ public class HeistPanel {
     }
 
     private void discardAssignments() {
-        int r = JOptionPane.showConfirmDialog(root,
-                "Se quitarán todas las asignaciones actuales. ¿Continuar?",
-                "Descartar asignaciones", JOptionPane.YES_NO_OPTION);
+        int r = JOptionPane.showConfirmDialog(root, "Se quitarán todas las asignaciones actuales. ¿Continuar?", "Descartar asignaciones", JOptionPane.YES_NO_OPTION);
         if (r != JOptionPane.YES_OPTION) return;
         ctrl.discardPending();
         reloadKeepingSelection();

@@ -158,6 +158,15 @@ public class Henchman {
     }
 
     /**
+     * Devuelve el número de participaciones.
+     *
+     * @return el número de participaciones
+     */
+    public int getParticipationCount() {
+        return participations.size();
+    }
+
+    /**
      * Liquida al secuaz.
      *
      * @throws InvalidStateException si ya estaba liquidado

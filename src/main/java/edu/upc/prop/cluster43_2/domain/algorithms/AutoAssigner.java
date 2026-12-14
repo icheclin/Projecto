@@ -31,7 +31,7 @@ public class AutoAssigner {
     public AutoAssigner(List<Mission> missions, int henchmenLeft, Map<Role, LinkedList<Henchman>> unassigned) {
         initValues(missions, henchmenLeft,unassigned);
 
-        propose();
+        proposeBestStep(new LootCriterion());
     }
 
     /**
@@ -125,7 +125,7 @@ public class AutoAssigner {
      * En la siguiente iteracion repite el calculo con los secuaces y misiones restantes
      * Repite el proceso hasta quedarse sin secuaces o misiones
      */
-    private void propose (){
+    private void proposeBestStep(PriorityCriterion c) {
         boolean allAssigned = false; //Booleano que indica que ya no puedo asignar mas misiones
         while (!allAssigned){
             //Inicializo las variables que me calculan la mejor mision posible
@@ -148,7 +148,7 @@ public class AutoAssigner {
                                 subs += Math.abs(diff);
                         }
                         //Calculo el valor de la mision Loot * Probabilidad de exito
-                        double missionValue = m.getLoot() * (1-m.getFailureProb()) * (m.getHenchmanCount()-subs)/m.getHenchmanCount();
+                        double missionValue = c.priority(m) * (1-m.getFailureProb()) * (m.getHenchmanCount()-subs)/m.getHenchmanCount();
                         //Si tiene mejor valor la guardo como la mejor mision posible a asignar
                         if (missionValue>bestMissionValue){
                             bestMissionIndex = i;

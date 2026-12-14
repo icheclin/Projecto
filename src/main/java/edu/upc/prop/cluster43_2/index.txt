@@ -1,7 +1,6 @@
 Descripcion:
-Directorio que contiene las carpetas de dominio, presentación y el main.
+Directorio que contiene la capa de presentacion, organizada en subcarpetas.
 
 Ficheros:
-- domain: Carpeta que contiene todos los codigos de la capa de dominio.
-- presentation: Carpeta que actualmente contiene los drivers de los controllers.
-- Main: El codigo main del proyecto.
+- controllers: Carpeta que contiene los codigos de los controladores de presentacion.
+- ui: Carpeta que contiene los codigos de las vistas de la interfaz grafica.

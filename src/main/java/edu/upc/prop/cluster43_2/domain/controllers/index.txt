@@ -1,8 +1,9 @@
 Descripcion:
-Directorio que contiene todos los controladores del proyecto.
+Directorio que contiene todos los controladores de la capa de dominio.
 
 Ficheros:
+- DomainController: Controlador encargado de comunicar la capa de presentacion con la capa de dominio. Delega las operaciones en el resto de controladores y devuelve los datos sin exponer las clases del dominio.
+- DataController: Controlador para cargar/guardar con persistencia. Pide a la capa de persistencia que guarde o lea los ficheros y reconstruye el estado del dominio a partir de los datos leidos.
 - HeistController: Controlador encargado de gestionar las operaciones relacionadas con planificar golpes, lanzar intentos y mantener un registro.
 - HenchmanController: Controlador encargado de gestionar los secuaces de la organizacion. Los metodos que devuelven objetos Henchman son para otros controladores, no para la capa de presentacion.
 - MissionController: Controlador encargado de gestionar las operaciones relacionadas con las misiones, de las cuales sus relaciones entre ellas se representan mediante un DAG.
-- QueryController: Controlador de momento vacio, se completara en la siguiente entrega.

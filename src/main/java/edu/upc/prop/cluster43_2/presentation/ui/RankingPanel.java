@@ -30,6 +30,8 @@ import java.util.Map;
  *         .build();
  * hotspots.setEntries(listaOrdenadaSegunCriterio);
  * }
+ *
+ * @author Patricio André Rojas Condori
  */
 public class RankingPanel {
 

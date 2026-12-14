@@ -157,6 +157,13 @@ public class MissionPanel {
     private Consumer<String> onShowPrerequisites = name -> {
     };
 
+    /**
+     * Funcion que nos pasa el controlador con los pasos para mostrar los intentos,
+     * se ejecuta con el nombre de la mision elegida en el menu del clic derecho
+     */
+    private Consumer<String> onShowMissionAttempts = name -> {
+    };
+
     // ===============================================================
     // Constructor
     // ===============================================================
@@ -212,11 +219,41 @@ public class MissionPanel {
     }
 
     /**
+     * Guarda la funcion a ejecutar cuando el usuario elige "Ver intentos"
+     * en el menu del clic derecho. Recibe el nombre de la mision.
+     */
+    public void setOnShowMissionAttempts(Consumer<String> handler) {
+        this.onShowMissionAttempts = handler;
+    }
+
+    /**
+     * Muestra en una ventana los intentos de la mision indicada.
+     * Si todavia no se ha intentado muestra un aviso.
+     *
+     * @param missionName nombre de la mision elegida
+     * @param attempts    datos de cada intento en orden cronologico
+     * @param teams       equipo de cada attempt en orden
+     */
+    public void showMissionAttempts(String missionName, List<Map<String, String>> attempts,
+                                    List<List<Map<String, String>>> teams) {
+        if (attempts.isEmpty()) {
+            JOptionPane.showMessageDialog(root,
+                    "\"" + missionName + "\" todavía no se ha intentado.",
+                    "Intentos", JOptionPane.INFORMATION_MESSAGE);
+
+        } else {
+            MissionAttemptsDialog dialog = new MissionAttemptsDialog(SwingUtilities.getWindowAncestor(root));
+            dialog.setMissionAttempts(missionName, attempts, teams);
+            dialog.open();
+        }
+    }
+
+    /**
      * Muestra en una ventana las misiones que se desbloquearian al completar la mision indicada.
      * Si no se desbloquearia ninguna, muestra un aviso.
      *
      * @param missionName nombre de la mision elegida
-     * @param unlocks misiones que se desbloquearian, en el orden en el que se quieren mostrar
+     * @param unlocks     misiones que se desbloquearian, en el orden en el que se quieren mostrar
      */
     public void showPotentialUnlocks(String missionName, List<Map<String, String>> unlocks) {
         if (unlocks.isEmpty()) {
@@ -239,7 +276,7 @@ public class MissionPanel {
      * Muestra en una ventana todos los prerrequisitos, directos e indirectos, de la mision indicada
      * junto con su estado. Si no tiene ninguno, muestra un aviso.
      *
-     * @param missionName nombre de la mision elegida
+     * @param missionName   nombre de la mision elegida
      * @param prerequisites prerrequisitos de la mision, en el orden en el que se quieren mostrar
      */
     public void showPrerequisites(String missionName, List<Map<String, String>> prerequisites) {
@@ -352,23 +389,8 @@ public class MissionPanel {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getTableHeader().setReorderingAllowed(false);
 
-        DefaultTableCellRenderer numberRenderer = createNumberRenderer();
+        DefaultTableCellRenderer numberRenderer = Constants.createNumberRenderer();
         for (int c = 2; c <= 4; c++) table.getColumnModel().getColumn(c).setCellRenderer(numberRenderer);
-    }
-
-    /**
-     * Renderer para las columnas numericas: alinea a la derecha y muestra los numeros
-     * sin notacion cientifica (7.0E7 ????).
-     */
-    private DefaultTableCellRenderer createNumberRenderer() {
-        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
-            @Override
-            protected void setValue(Object value) {
-                setText(value instanceof Number ? numberFormat.format(value) : String.valueOf(value));
-            }
-        };
-        renderer.setHorizontalAlignment(SwingConstants.RIGHT);
-        return renderer;
     }
 
     /**
@@ -407,6 +429,10 @@ public class MissionPanel {
         JMenuItem showPrerequisitesItem = new JMenuItem("Mostrar prerrequisitos…");
         showPrerequisitesItem.addActionListener(e -> runOnSelected(onShowPrerequisites));
         tablePopup.add(showPrerequisitesItem);
+
+        JMenuItem showMissionAttemptsItem = new JMenuItem("Ver intentos…");
+        showMissionAttemptsItem.addActionListener(e -> runOnSelected(onShowMissionAttempts));
+        tablePopup.add(showMissionAttemptsItem);
 
         table.addMouseListener(new MouseAdapter() {
             @Override
@@ -576,17 +602,17 @@ public class MissionPanel {
         filtersBar.setLayout(new GridLayoutManager(1, 10, new Insets(0, 0, 0, 0), 8, -1));
         root.add(filtersBar, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
         stateLabel = new JLabel();
-        stateLabel.setText("Estado");
+        stateLabel.setText("Estado:");
         filtersBar.add(stateLabel, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         stateFilter = new JComboBox();
         filtersBar.add(stateFilter, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         nameLabel = new JLabel();
-        nameLabel.setText("Nombre");
+        nameLabel.setText("Nombre:");
         filtersBar.add(nameLabel, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         nameFilter = new JTextField();
         filtersBar.add(nameFilter, new GridConstraints(0, 3, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_FIXED, null, new Dimension(150, -1), null, 0, false));
         lootLabel = new JLabel();
-        lootLabel.setText("Botín mínimo");
+        lootLabel.setText("Botín mínimo:");
         filtersBar.add(lootLabel, new GridConstraints(0, 4, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         lootValue = new JLabel();
         lootValue.setText(">= 0");
@@ -609,6 +635,7 @@ public class MissionPanel {
         resultsLabel.setHorizontalAlignment(4);
         resultsLabel.setText("6 misiones");
         root.add(resultsLabel, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        titleLabel.setLabelFor(tableScroll);
     }
 
     /**

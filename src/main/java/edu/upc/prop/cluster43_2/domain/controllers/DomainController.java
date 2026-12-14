@@ -1,5 +1,7 @@
 package edu.upc.prop.cluster43_2.domain.controllers;
 
+import edu.upc.prop.cluster43_2.domain.algorithms.AssignerStrategy;
+import edu.upc.prop.cluster43_2.domain.algorithms.AutoAssignerStrategy;
 import edu.upc.prop.cluster43_2.domain.algorithms.Criterion;
 import edu.upc.prop.cluster43_2.domain.exceptions.AlreadyExistsException;
 import edu.upc.prop.cluster43_2.domain.exceptions.FileFormatException;
@@ -7,21 +9,26 @@ import edu.upc.prop.cluster43_2.domain.exceptions.InvalidDataException;
 import edu.upc.prop.cluster43_2.domain.exceptions.InvalidStateException;
 import edu.upc.prop.cluster43_2.domain.exceptions.NotFoundException;
 import edu.upc.prop.cluster43_2.domain.model.*;
-import edu.upc.prop.cluster43_2.persistence.PersistenceController;
 
 import java.util.*;
 
+/**
+ * Controlador principal de dominio, sirve como fachada traductora entre
+ * clases de dominio --> Objetos java simples
+ *
+ * @author todos nosotros
+ */
 public class DomainController {
     private final HeistController hc;
     private final MissionController mc;
     private final HenchmanController sc;
-    private final PersistenceController pc;
+    private final DataController dc;
 
     public DomainController() {
         this.sc = new HenchmanController();
         this.mc = new MissionController();
         this.hc = new HeistController(mc,sc,new Random(1410));
-        this.pc = new PersistenceController();
+        this.dc = new DataController(sc, mc, hc);
     }
 
     // MISIONES
@@ -62,7 +69,7 @@ public class DomainController {
         for (Mission m : mc.getLaunchable(includeFailed)) res.add(mc.getMissionInfo(m.getName()));
         return res;
     }
-
+//
     public Map<String, String> getMissionInfo(String name) {
         return mc.getMissionInfo(name);
     }
@@ -205,33 +212,152 @@ public class DomainController {
         for (Criterion c : Criterion.values()) res.add(c.name());
         return res;
     }
-
-    public List<String> getHistory(){
-        List<Round> lr = hc.getHistory();
-        int size = lr.size();
-        List<String> list =new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            list.add(i,lr.get(i).toString());
-        }
-        return list;
+    public List<String> getStrategyNames() {
+        List<String> res = new ArrayList<>();
+        for (AssignerStrategy as : AssignerStrategy.values()) res.add(as.name());
+        return res;
     }
 
+    public List<Map<String, String>> getHistory(){
+        List<Map<String, String>> result = new ArrayList<>();
+        for (Round r : hc.getHistory()) result.add(getRoundInfo(r));
+        return result;
+    }
+
+
+    public Map<String, String> getRoundInfo(int number) {
+        return getRoundInfo(hc.getRound(number));
+    }
+
+    private static Map<String, String> getRoundInfo(Round r) {
+        int succeeded = 0;
+        double loot = 0, donShare = 0;
+        Set<String> missions = new LinkedHashSet<>();
+        Set<String> henchman = new LinkedHashSet<>();
+        for (Attempt a: r.getAttempts()) {
+            if (a.getStatus() == AttemptStatus.SUCCEEDED) succeeded++;
+            loot += a.getLoot();
+            donShare += a.getDonShare();
+            missions.add(a.getMission().getName());
+            for (Participation p : a.getParticipation())
+                henchman.add(p.getHenchman().getName());
+        }
+
+        Map<String, String> info = new LinkedHashMap<>();
+        info.put("number", Integer.toString(r.getNumber()));
+        info.put("timestamp", r.getTimeStamp().toString());
+        info.put("attempts", Integer.toString(r.getAttempts().size()));
+        info.put("succeeded", Integer.toString(succeeded));
+        info.put("loot", Double.toString(loot));
+        info.put("donshare", Double.toString(donShare));
+        info.put("missions", String.join(", ", missions));
+        info.put("henchmans", String.join(", ", henchman));
+        return info;
+    }
+
+    public List<Map<String, String>> getRoundAttempts(int number) {
+        return getRoundAttempts(hc.getRound(number));
+    }
+
+    private static List<Map<String, String>> getRoundAttempts(Round r) {
+        List<Map<String, String>> info = new ArrayList<>();
+        for (Attempt a : r.getAttempts()) info.add(getAttemptInfo(a));
+        return info;
+    }
+
+    public List<Map<String, String>> getRoundParticipants(int number) {
+        return getRoundParticipants(hc.getRound(number));
+    }
+    private static List<Map<String, String>> getRoundParticipants(Round r) {
+        List<Map<String, String>> info = new ArrayList<>();
+        for (Attempt a : r.getAttempts())
+            for (Participation p: a.getParticipation())
+                info.add(getParticipationInfo(p));
+        return info;
+    }
+
+    private static Map<String, String> getParticipationInfo(Participation p) {
+        Map<String, String> info = new LinkedHashMap<>();
+        info.put("missionname", p.getAttempt().getMission().getName());
+        info.put("henchman", p.getHenchman().getName());
+        info.put("role", p.getPlayedRole().toString());
+        info.put("specialist", Boolean.toString(p.isInRole()));
+        info.put("payout", Double.toString(p.getPayout()));
+        return info;
+    }
     // Attempts:
+
     public List<Map<String, String>> getAllAttempts() {
         List<Map<String, String>> result = new ArrayList<>();
-        for (Attempt a : mc.getAllAttempts()) result.add(a.getInfo());
+        for (Attempt a : mc.getAllAttempts()) result.add(getAttemptInfo(a));
         return result;
     }
 
     public List<Map<String, String>> getAllAttemptsByStatus(String status) {
         List<Map<String, String>> result = new ArrayList<>();
-        for (Attempt a : mc.getAllAttemptsByStatus(status)) result.add(a.getInfo());
+        for (Attempt a : mc.getAllAttemptsByStatus(status)) result.add(getAttemptInfo(a));
         return result;
     }
 
-    public Map<String, String> getAttemptInfo(String name, int number) {
-        return mc.getAttempt(name, number).getInfo();
+    /**
+     * Devuelve los datos de un attempt:
+     * @return Un mapa con valores relevantes de attempt, Datos disponibles: missionname, number, status, loot, donshare, successrate.
+     */
+    private static Map<String, String> getAttemptInfo(Attempt a) {
+        Map<String, String> info = new LinkedHashMap<>();
+        info.put("missionname", a.getMission().getName());
+        info.put("number", Integer.toString(a.getAttemptNumber()));
+        info.put("status", a.getStatus().name());
+        info.put("loot", Double.toString(a.getLoot()));
+        info.put("donshare", Double.toString(a.getDonShare()));
+        info.put("successrate", Double.toString(a.successProbability() * 100));
+        return info;
     }
+
+    /**
+     * Devuelve los intentos resueltos de una mision en orden cronologico.
+     *
+     * @param name nombre de la mision
+     * @return lista con los datos
+     * @throws InvalidDataException si name es null
+     * @throws NotFoundException si no existe ninguna mision con ese nombre
+     */
+    public List<Map<String, String>> getMissionAttempts(String name) {
+        Mission m = mc.getMission(name);
+        List<Map<String, String>> res = new ArrayList<>();
+        for (Round r : hc.getHistory()) {
+            for (Attempt a : r.getAttempts()) {
+                if (a.getMission() != m) continue;
+                Map<String, String> info = getAttemptInfo(a);
+                info.put("round", Integer.toString(r.getNumber()));
+                info.put("timestamp", r.getTimeStamp().toString());
+                res.add(info);
+            }
+        }
+        return res;
+    }
+
+    /**
+     * Devuelve el equipo que participo en un intento de una mision.
+     *
+     * @param name nombre de la mision
+     * @param number numero del intento, empezando por 1
+     * @return por cada secuaz: {@code henchman}, {@code role} (rol que ejercio) y {@code specialist} true
+     * si es su especialidad
+     * @throws NotFoundException si no existe ninguna mision con ese nombre
+     */
+    public List<Map<String, String>> getMissionAttemptTeam(String name, int number) {
+        List<Map<String, String>> res = new ArrayList<>();
+        for (Map.Entry<Henchman, Role> e : mc.getAttempt(name, number).getAssignments().entrySet()) {
+            Map<String, String> info = new LinkedHashMap<>();
+            info.put("henchman", e.getKey().getName());
+            info.put("role", e.getValue().name());
+            info.put("specialist", String.valueOf(e.getKey().isSpecialistIn(e.getValue())));
+            res.add(info);
+        }
+        return res;
+    }
+
 
     // SECUACES
 
@@ -279,7 +405,7 @@ public class DomainController {
      * Devuelve los datos de un secuaz.
      * <p>
      * Claves del mapa: {@code name}, {@code role}, {@code age}, {@code phone}, {@code balance}, {@code liquidated}
-     * y {@code missions}. La edad y el teléfono son una cadena vacía si no se conocen.
+     * y {@code participations}. La edad y el teléfono son una cadena vacía si no se conocen.
      *
      * @param name nombre
      * @return los datos del secuaz
@@ -288,6 +414,47 @@ public class DomainController {
      */
     public Map<String, String> getHenchmanInfo(String name) {
         return henchmanInfo(sc.getHenchman(name));
+    }
+
+    /**
+     * Devuelve las participaciones de un secuaz en los golpes ya resueltos.
+     * <p>
+     * Claves de cada mapa: {@code missionname}, {@code number} (número del intento), {@code role} (rol que ejerció),
+     * {@code specialist} ({@code true} si era su especialidad), {@code payout} y {@code status}
+     * ({@code SUCCEEDED} o {@code FAILED}).
+     *
+     * @param name nombre del secuaz
+     * @return una lista con los datos de cada participación, en el orden en que se hicieron; vacía si no tiene
+     * @throws InvalidDataException si el nombre es nulo o está vacío
+     * @throws NotFoundException si no existe ningún secuaz con ese nombre
+     */
+    public List<Map<String, String>> getHenchmanParticipations(String name) {
+        List<Map<String, String>> info = new ArrayList<>();
+        for (Participation p : sc.getHenchman(name).getParticipations()) {
+            Map<String, String> participationInfo = getParticipationInfo(p);
+            participationInfo.put("number", Integer.toString(p.getAttempt().getAttemptNumber()));
+            participationInfo.put("status", p.getAttempt().getStatus().name());
+            info.add(participationInfo);
+        }
+        return info;
+    }
+
+    /**
+     * Devuelve los compañeros de un secuaz: los secuaces con los que ha coincidido en algún golpe.
+     * El primero de la lista es el cómplice habitual.
+     *
+     * @param name nombre del secuaz
+     * @return por cada compañero, un mapa con las claves {@code name} y {@code shared} (misiones compartidas), de más
+     * a menos misiones y, en caso de empate, por orden alfabético; vacía si no ha coincidido con nadie
+     * @throws InvalidDataException si el nombre es nulo o está vacío
+     * @throws NotFoundException si no existe ningún secuaz con ese nombre
+     */
+    public List<Map<String, String>> getAccomplices(String name) {
+        List<Map<String, String>> info = new ArrayList<>();
+        for (Map.Entry<String, Integer> accomplice : sc.accomplices(name)) {
+            info.add(accompliceInfo(accomplice));
+        }
+        return info;
     }
 
     /**
@@ -335,10 +502,23 @@ public class DomainController {
     }
 
     /**
-     * Devuelve los datos de los n secuaces con mayor saldo.
+     * Devuelve la hoja de servicios de un secuaz: el número de veces que ha participado en un golpe.
+     *
+     * @param name nombre del secuaz
+     * @return el número de participaciones
+     * @throws InvalidDataException si el nombre es nulo o está vacío
+     * @throws NotFoundException si no existe ningún secuaz con ese nombre
+     */
+    public int getServiceRecord(String name) {
+        return sc.serviceRecord(name);
+    }
+
+    /**
+     * Devuelve los datos de los n secuaces que han participado en más golpes.
      *
      * @param n número de secuaces a devolver
-     * @return lista con los datos de cada secuaz, en orden descendente por saldo; vacía si no hay
+     * @return lista con los datos de cada secuaz, de más a menos participaciones y, si empatan, por orden
+     * alfabético; vacía si no hay
      * @throws InvalidDataException si {@code n} es negativo
      */
     public List<Map<String, String>> getTopOperatives(int n) {
@@ -354,7 +534,15 @@ public class DomainController {
         info.put("phone", h.getPhone() == null ? "" : h.getPhone());
         info.put("balance", String.valueOf(h.getBalance()));
         info.put("liquidated", String.valueOf(h.isLiquidated()));
-        info.put("missions", String.valueOf(h.getParticipations().size()));
+        info.put("participations", String.valueOf(h.getParticipationCount()));
+        return info;
+    }
+
+    // Convierte un compañero (nombre y misiones compartidas) en un mapa de cadenas para la capa de presentación
+    private static Map<String, String> accompliceInfo(Map.Entry<String, Integer> accomplice) {
+        Map<String, String> info = new LinkedHashMap<>();
+        info.put("name", accomplice.getKey());
+        info.put("shared", String.valueOf(accomplice.getValue()));
         return info;
     }
 
@@ -369,11 +557,11 @@ public class DomainController {
 
     // Persistence
     public void saveSystem() {
-        pc.save(sc, mc, hc);
+        dc.save();
     }
 
     public void loadSystem() {
-        pc.load(sc, mc, hc);
+        dc.load();
     }
 }
 

@@ -1,0 +1,9 @@
+Descripcion:
+Directorio que contiene la capa de persistencia. El estado del sistema se guarda en ficheros JSON.
+
+Ficheros:
+- HenchmanPersistence: Codigo encargado de convertir los secuaces del sistema a JSON y viceversa.
+- JsonFileManager: Codigo encargado de leer y escribir los ficheros JSON.
+- MissionPersistence: Codigo encargado de convertir las misiones del sistema, con sus dependencias, a JSON y viceversa.
+- PersistenceController: Controlador encargado de guardar y cargar el estado del sistema.
+- PersistenceException: Excepcion que se lanza cuando hay un error al guardar o cargar el estado del sistema.

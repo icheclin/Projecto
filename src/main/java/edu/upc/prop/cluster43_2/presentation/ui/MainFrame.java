@@ -13,6 +13,9 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * @author Wanghan.Marc.Cui
+ */
 public class MainFrame extends JFrame {
     private JPanel root;
     private JPanel navbar;

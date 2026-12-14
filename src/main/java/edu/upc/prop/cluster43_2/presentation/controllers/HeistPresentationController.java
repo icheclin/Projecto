@@ -5,7 +5,10 @@ import edu.upc.prop.cluster43_2.presentation.ui.HeistPanel;
 import javax.swing.*;
 import java.util.List;
 import java.util.Map;
-
+/**
+ * @author Ángel Espinosa Corrales
+ *
+ * */
 public class HeistPresentationController {
     private final DomainController domainCtrl;
     private final HeistPanel view;
@@ -56,9 +59,6 @@ public class HeistPresentationController {
     public List<Map<String, String>> getActiveHenchmen() {
         return domainCtrl.getActiveHenchmen();
     }
-    public List<String> getRoleNames() {
-        return domainCtrl.getRoleNames();
-    }
     public List<Map<String, String>> getAssignments(String mission) {
         return domainCtrl.getAssignments(mission);
     }
@@ -76,6 +76,9 @@ public class HeistPresentationController {
     }
     public boolean hasPendingAssignments() {
         return !domainCtrl.getPendingTeams().isEmpty();
+    }
+    public List<String> getStrategyNames(){
+        return  domainCtrl.getStrategyNames();
     }
     public JComponent getPanel() {
         return view.getRoot();

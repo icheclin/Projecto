@@ -1,0 +1,11 @@
+Descripcion:
+Directorio que contiene las vistas de la interfaz grafica. Los ficheros .form son los formularios del GUI Designer de la clase con el mismo nombre.
+
+Ficheros:
+- CreateMissionDialog (.java y .form): Dialogo para crear una mision manualmente.
+- DashboardPanel (.java y .form): Panel del dashboard, con el resumen del sistema y los rankings.
+- HeistPanel (.java y .form): Panel de planificacion de golpes.
+- HenchmanPanel (.java y .form): Panel de gestion de secuaces.
+- MainFrame (.java y .form): Ventana principal de la aplicacion, con la barra de navegacion entre paneles.
+- MissionPanel (.java y .form): Panel de gestion de misiones.
+- RankingPanel: Panel reutilizable que muestra un ranking en forma de tabla.

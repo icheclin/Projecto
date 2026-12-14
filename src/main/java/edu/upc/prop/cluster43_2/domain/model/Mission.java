@@ -18,6 +18,7 @@ public class Mission {
     private Map<Role, Integer> requiredRoles;
     private boolean archived;
     private MissionStatus status;
+    private double impact;
     private final List<Attempt> attempts;
 
     public static final double DON_MIN_SHARE = 0.20;
@@ -60,6 +61,7 @@ public class Mission {
         this.archived = false;
         this.status = status;
         this.attempts = new ArrayList<>();
+        this.impact = loot;
     }
 
     // ===================================================
@@ -323,6 +325,14 @@ public class Mission {
 
     public double getLoot() {
         return this.loot;
+    }
+
+    public double getImpact() {
+        return this.impact;
+    }
+
+    public void setImpact(double impact) {
+        this.impact = impact;
     }
 
     /**

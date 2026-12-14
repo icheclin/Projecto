@@ -1,61 +1,145 @@
 package edu.upc.prop.cluster43_2.presentation.controllers;
+
 import edu.upc.prop.cluster43_2.domain.controllers.DomainController;
-import edu.upc.prop.cluster43_2.domain.exceptions.NotFoundException;
+import edu.upc.prop.cluster43_2.presentation.ui.HenchmanDetailDialog;
 import edu.upc.prop.cluster43_2.presentation.ui.HenchmanPanel;
+import edu.upc.prop.cluster43_2.presentation.ui.HireHenchmanDialog;
 
 import javax.swing.*;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+/**
+ * Controlador de la vista de secuaces: conecta {@link HenchmanPanel} con el {@link DomainController}.
+ *
+ * @author Marc Guardi Porras
+ */
 public class HenchmanPresentationController {
+    // Fachada del dominio, compartida con el resto de controladores de presentación
     private final DomainController domainCtrl;
-    private final HenchmanPanel view;
 
+    // Pantalla de secuaces
+    private final HenchmanPanel view;
 
     // ===============================================================
     //                          Constructor
     // ===============================================================
+
+    /**
+     * Crea el controlador y su panel, y conecta las acciones del panel con los casos de uso.
+     *
+     * @param domainCtrl fachada del dominio
+     */
     public HenchmanPresentationController(DomainController domainCtrl) {
         this.domainCtrl = domainCtrl;
-        this.view = new HenchmanPanel();
+        view = new HenchmanPanel();
+
+        view.setRoles(domainCtrl.getRoleNames());
+        view.setOnImport(path -> {
+            importHenchmen(path);
+            listHenchmen();
+        });
+        view.setOnLiquidate(name -> {
+            liquidateHenchman(name);
+            listHenchmen();
+        });
+        view.setOnHire(this::openHireDialog);
+        view.setOnShowDetail(this::showHenchmanDetail);
     }
 
     // ===============================================================
-    //                         Casos de Uso
+    //                         Casos de uso
     // ===============================================================
-    public void hireHenchman(String name,String role, Integer age, String phone) {
 
+    /**
+     * Refresca la tabla del panel con todos los secuaces del sistema.
+     */
+    public void listHenchmen() {
+        view.setHenchmen(domainCtrl.getHenchmen());
     }
 
+    /**
+     * Da de alta un secuaz.
+     *
+     * @param name nombre
+     * @param role especialidad
+     * @param age edad, o {@code null}
+     * @param phone teléfono, o {@code null}
+     */
+    public void hireHenchman(String name, String role, Integer age, String phone) {
+        domainCtrl.hireHenchman(name, role, age, phone);
+    }
+
+    /**
+     * Liquida un secuaz.
+     *
+     * @param name nombre del secuaz
+     */
     public void liquidateHenchman(String name) {
-
+        domainCtrl.liquidateHenchman(name);
     }
 
-    public boolean importHenchman(Path file){
+    /**
+     * Da de alta los secuaces de un fichero, uno por línea.
+     *
+     * @param file ruta del fichero
+     * @throws UncheckedIOException si no se puede leer el fichero
+     */
+    public void importHenchmen(Path file) {
         List<String> lines;
         try {
             lines = Files.readAllLines(file);
         } catch (IOException e) {
-            throw new NotFoundException("Henchman file to import not found.");
+            throw new UncheckedIOException("No se ha podido leer el fichero " + file.getFileName(), e);
         }
-        //domainCtrl.importHenchmans(lines);
-        return true;
+        domainCtrl.importHenchmen(lines);
     }
+
+    /**
+     * Abre el diálogo de contratar. Si el alta va bien, cierra el diálogo y refresca la tabla.
+     */
+    public void openHireDialog() {
+        HireHenchmanDialog dialog = new HireHenchmanDialog(SwingUtilities.getWindowAncestor(view.getRoot()));
+        dialog.setRoles(domainCtrl.getRoleNames());
+        dialog.setOnHire(() -> {
+            hireHenchman(dialog.getHenchmanName(), dialog.getRole(), dialog.getAge(), dialog.getPhone());
+            listHenchmen();
+        });
+        dialog.open();
+    }
+
+    /**
+     * Abre la ficha de un secuaz con sus datos, su cómplice habitual, sus participaciones y sus compañeros.
+     * Si se liquida desde la ficha, se refrescan la ficha y la tabla.
+     *
+     * @param name nombre del secuaz
+     */
+    public void showHenchmanDetail(String name) {
+        HenchmanDetailDialog dialog = new HenchmanDetailDialog(SwingUtilities.getWindowAncestor(view.getRoot()));
+        dialog.setHenchman(domainCtrl.getHenchmanInfo(name));
+        dialog.setParticipations(domainCtrl.getHenchmanParticipations(name));
+        dialog.setServiceRecord(domainCtrl.getServiceRecord(name));
+        dialog.setAccomplices(domainCtrl.getAccomplices(name));
+        dialog.setOnLiquidate(() -> {
+            liquidateHenchman(name);
+            listHenchmen();
+            dialog.setHenchman(domainCtrl.getHenchmanInfo(name));
+        });
+        dialog.open();
+    }
+
     // ===============================================================
     //                            Getters
     // ===============================================================
 
     /**
-     * Devuelve el balance ganado por el henchman con identificador name.
-     * @param name Nombre del Henchman.
-     * @return Balance total ganado por el Henchman.
+     * Devuelve el panel de secuaces para añadirlo a la ventana principal.
+     *
+     * @return el panel raíz
      */
-//    public Integer accountBalance(String name) {
-//
-//    }
-
     public JComponent getPanel() {
         return view.getRoot();
     }

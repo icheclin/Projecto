@@ -6,13 +6,16 @@ import edu.upc.prop.cluster43_2.presentation.ui.MainFrame;
 import javax.swing.*;
 
 
+/**
+ * @author Wanghan.Marc.Cui
+ */
 public class PresentationController {
     private final DomainController domainCtrl;
     private final HeistPresentationController heistPresentationCtrl;
     private final MissionPresentationController missionPresentationCtrl;
     private final HenchmanPresentationController henchmanPresentationCtrl;
     private final DashboardPresentationController dashboardPresentationCtrl;
-    // private final DataPresentationController dataPresentationCtrl;
+    private final LogPresentationController logPresentationController;
     private final MainFrame view;
     private String currentCard;
 
@@ -23,26 +26,29 @@ public class PresentationController {
         // 1. Inicializar controladores.
         this.domainCtrl = new DomainController();
         this.heistPresentationCtrl = new HeistPresentationController(this.domainCtrl);
+        this.logPresentationController = new LogPresentationController(this.domainCtrl);
         this.missionPresentationCtrl = new MissionPresentationController(this.domainCtrl);
         this.henchmanPresentationCtrl = new HenchmanPresentationController(this.domainCtrl);
         this.dashboardPresentationCtrl = new DashboardPresentationController(this.domainCtrl);
-        //this.dataPresentationCtrl = new DataPresentationController(this.domainCtrl);
+
 
         // 2. Inicializar Main View.
         this.view = new MainFrame();
         view.setOnClose(this::close);
 
         // 3. Inicializamos los paneles.
-        view.addCard("dashboard", dashboardPresentationCtrl.getPanel());
-        view.addCard("mission",   missionPresentationCtrl.getPanel());
         view.addCard("heist",     heistPresentationCtrl.getPanel());
+        view.addCard("mission",   missionPresentationCtrl.getPanel());
         view.addCard("henchman",  henchmanPresentationCtrl.getPanel());
+        view.addCard("dashboard", dashboardPresentationCtrl.getPanel());
+        view.addCard("log",       logPresentationController.getPanel());
 
         // 4. Inicializar los botones.
-        view.addNavButton("dashboard", "Dashboard",    this::manageDashboard);
-        view.addNavButton("mission"  , "Misión"  ,     this::manageMission);
+        view.addNavButton("dashboard", "Inicio"      ,   this::manageDashboard);
         view.addNavButton("heist"    , "Planificador", this::manageHeist);
-        view.addNavButton("henchman" , "Henchman" ,    this::manageHenchman);
+        view.addNavButton("mission"  , "Misiones"  ,   this::manageMission);
+        view.addNavButton("henchman" , "Secuaces" ,    this::manageHenchman);
+        view.addNavButton("log"      , "Historial"   , this::manageLog);
     }
 
     // ===============================================================
@@ -74,6 +80,7 @@ public class PresentationController {
 
     public void manageHenchman() {
         if (!show("Henchman")) return;
+        henchmanPresentationCtrl.listHenchmen();
     }
 
     public void manageDashboard() {
@@ -81,19 +88,18 @@ public class PresentationController {
         dashboardPresentationCtrl.update();
     }
 
-//    public void manageData() {
-//        dataPresentationCtrl.start();
-//    }
+    public void manageLog() {
+        logPresentationController.listRounds();
+        view.show("log");
+    }
+
     private boolean show(String card) {
         boolean leavingHeist = "heist".equals(currentCard) && !"heist".equals(card);
 
         if (leavingHeist && heistPresentationCtrl.hasPendingAssignments()) {
-            int r = JOptionPane.showConfirmDialog(view,
-                    "Cambiar de pestaña descartará las asignaciones sin lanzar.\n¿Continuar?",
-                    "Asignaciones sin lanzar",
-                    JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            int r = JOptionPane.showConfirmDialog(view,"Cambiar de pestaña descartará las asignaciones sin lanzar.\n¿Continuar?","Asignaciones sin lanzar",JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
             if (r != JOptionPane.YES_OPTION) {
-                view.show(currentCard);      // deja marcado el botón de la pestaña actual
+                view.show(currentCard);
                 return false;
             }
         }

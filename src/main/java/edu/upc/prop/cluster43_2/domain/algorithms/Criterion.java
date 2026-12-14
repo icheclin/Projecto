@@ -4,8 +4,9 @@ package edu.upc.prop.cluster43_2.domain.algorithms;
  *
  * */
 public enum Criterion {
-    DEFAULT,
-    LOOT;
+    LOOT,
+    IMPACT,
+    DON_PROFIT;
 
     /**
      * Devuelve el criterio segun el indice del enum
@@ -15,7 +16,7 @@ public enum Criterion {
      */
     public static Criterion getCriterion(int i) {
         if(i<0 || i>= Criterion.values().length){
-            return DEFAULT;
+            return LOOT;
         }
         return Criterion.values()[i];
     }

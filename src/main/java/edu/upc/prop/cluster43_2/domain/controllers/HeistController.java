@@ -1,10 +1,11 @@
 package edu.upc.prop.cluster43_2.domain.controllers;
 
 import edu.upc.prop.cluster43_2.domain.algorithms.*;
-import edu.upc.prop.cluster43_2.domain.exceptions.InvalidDataException;
 import edu.upc.prop.cluster43_2.domain.exceptions.InvalidStateException;
+import edu.upc.prop.cluster43_2.domain.exceptions.NotFoundException;
 import edu.upc.prop.cluster43_2.domain.model.*;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 /**
@@ -37,7 +38,7 @@ public class HeistController {
         this.pendingAttempts = new LinkedHashMap<>();
         this.assignedHenchman = new LinkedHashMap<>();
         this.history = new ArrayList<>();
-        this.criterion = Criterion.DEFAULT;
+        setCriterion(-1);
     }
 
     //TODO Mantener el singleton?
@@ -65,18 +66,7 @@ public class HeistController {
      */
     public List<Mission> planHeists(){
         HeistPlanner hp = new HeistPlanner();
-        List<Mission> missions;
-        switch (criterion){
-            case LOOT:{
-                missions= hp.plan(missionController.getGraph(),new LootCriterion());
-                break;
-            }
-            //TODO Añadir mas criterios
-            default:{
-                missions= hp.plan(missionController.getGraph(),new LootCriterion());
-            }
-        }
-        return missions;
+        return hp.plan(missionController.getGraph(),getCriterionClass());
     }
 
     /**
@@ -189,17 +179,7 @@ public class HeistController {
         if (missionsFound!=missions.size())
             throw new InvalidStateException("La cantidad de misiones a asignar y la cantidad de misiones lanzables no coincide");
 
-        AutoAssigner a;
-        switch (criterion){
-            case LOOT:{
-                a = new AutoAssigner(missionList,henchmenFound,henchmenByRole,new LootCriterion());
-                break;
-            }
-            default:{
-                a = new AutoAssigner(missionList,henchmenFound,henchmenByRole);
-                break;
-            }
-        }
+        AutoAssigner a = new AutoAssigner(missionList, henchmenFound, henchmenByRole);
 
         for (Attempt att: a.getAutoAttempts()){
             String mission = att.getMission().getName();
@@ -227,11 +207,12 @@ public class HeistController {
      * @return Devuelve la ronda generada
      */
     public Round launchPending(){
+        LocalDateTime now = LocalDateTime.now();
         List<Attempt> attempts = new ArrayList<>();
         for (String mis : pendingAttempts.keySet()){
             Attempt a = pendingAttempts.get(mis);
             if(a.isValid()){
-                if(a.resolve(rng)){
+                if(a.resolve(rng, now)){
                     missionController.updateDependents(mis);
                 }
                 attempts.add(a);
@@ -244,7 +225,7 @@ public class HeistController {
         }
         Round round = null;
         try {
-            round = new Round(history.size() + 1, attempts);
+            round = new Round(history.size() + 1, attempts, now);
             history.add(round);
         } catch (Exception ignored) {
             System.out.println("Aviso: No se ha generado la ronda, la lista de intentos no era correcta");
@@ -278,7 +259,36 @@ public class HeistController {
         return history;
     }
 
-    private void saveCurrentState(){
+    public Round getRound(int number) {
+        if (number < 1 || number > history.size())
+            throw new NotFoundException("No existe la ronda " + number);
+        return history.get(number - 1);
+    }
 
+    private PriorityCriterion getCriterionClass() {
+        PriorityCriterion p;
+         switch (criterion) {
+             case LOOT:
+             {
+                 p = new LootCriterion();
+                 break;
+             }
+            case DON_PROFIT:
+            {
+                p = new DonProfitCriterion();
+                break;
+            }
+             case IMPACT:
+             {
+                 p = new ImpactCriterion();
+                 break;
+             }
+            default:
+            {
+                p = null;
+                break;
+            }
+         }
+        return p;
     }
 }
