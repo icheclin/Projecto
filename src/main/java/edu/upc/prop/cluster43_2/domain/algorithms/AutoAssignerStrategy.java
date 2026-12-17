@@ -12,5 +12,10 @@ import java.util.Map;
  *
  * */
 public interface AutoAssignerStrategy {
-    void assign(List<Mission> missions, Map<Role, LinkedList<Henchman>> unassigned, PriorityCriterion p);
+    /**
+     * Decide qué misiones asignar y en qué orden, sin tocar ningún secuaz.
+     * @param available secuaces disponibles por rol (solo cantidades)
+     * @return misiones a dotar, en el orden en que se les darán los especialistas
+     */
+    List<Mission> select(List<Mission> missions, int henchmenLeft,Map<Role, Integer> available, PriorityCriterion c);
 }

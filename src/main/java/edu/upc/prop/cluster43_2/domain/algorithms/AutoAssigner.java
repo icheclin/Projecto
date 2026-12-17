@@ -68,6 +68,20 @@ public class AutoAssigner {
         this.assignedHenchman = new LinkedList<>();
     }
 
+    private AutoAssignerStrategy buildStrategy(AssignerStrategy algorithm) {
+        return switch (algorithm) {
+            case BEST_STEP -> new BestStepStrategy();
+            case SORTED    -> new SortedStrategy();
+            case DYNAMIC   -> new DynamicStrategy();
+        };
+    }
+
+    public void run(AssignerStrategy algorithm, PriorityCriterion c) {
+        // ... calcular 'available' como antes ...
+        List<Mission> chosen = buildStrategy(algorithm).select(missions, henchmenLeft, available, c);
+        for (Mission m : chosen) assignExpertTeam(indexOf(m), m);
+        finishHalfAssigned();
+    }
     /**
      * Devuelve las misiones que no han sido asignadas por el algoritmo
      * @return Lista de misiones sin asignar
