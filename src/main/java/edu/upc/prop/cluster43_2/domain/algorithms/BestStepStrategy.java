@@ -41,7 +41,7 @@ public class BestStepStrategy implements AutoAssignerStrategy{
         List<Mission> chosen = new LinkedList<>();
         while (!allAssigned){
             //Inicializo las variables que me calculan la mejor mision posible
-            double bestMissionValue = -1;
+            double bestMissionValue = 0;
             int bestMissionIndex = -1;
             int bestMissionHCount = -1;
             //Recorro todas las misiones sin asignar
@@ -52,16 +52,13 @@ public class BestStepStrategy implements AutoAssignerStrategy{
                     //Calculo el valor de la mision solo si la pudiese asignar teniendo en cuenta los sustitutos que aun no he asignado
                     if(used_people + n>maxN) continue;
                     int subs = 0;
-                    for (int j = 0; j<R;j++){
-                        int spec_qty_need= m.getRequiredRoles().getOrDefault(roles.get(j),0);
-                        int spec_sub = 0;
-                        if(spec_qty_need>lim[j]){
-                            spec_sub+= spec_qty_need-lim[j];
-                        }
-                        lim[j]-= (spec_qty_need-spec_sub);
-                        subs+=spec_sub;
+                    for (int j = 0; j<R; j++) {
+                        int need = m.getRequiredRoles().getOrDefault(roles.get(j), 0);
+                        if (need > lim[j])
+                            subs += need - lim[j];
                     }
                     double value = (n-subs) * valuePerSpecialist(m,c);
+                    if (value <= 0) continue;
                     if(value>bestMissionValue){
                         bestMissionValue = value;
                         bestMissionIndex = i;
@@ -79,6 +76,10 @@ public class BestStepStrategy implements AutoAssignerStrategy{
             else{
                 Mission best= missions.get(bestMissionIndex);
                 chosen.addLast(best);
+                for (int j = 0; j < R; j++) {
+                    int need = best.getRequiredRoles().getOrDefault(roles.get(j), 0);
+                    lim[j] -= Math.min(need, lim[j]);
+                }
                 assignedMissions[bestMissionIndex] = true;
                 used_people+= best.getHenchmanCount();
             }
