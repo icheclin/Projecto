@@ -159,8 +159,8 @@ public class DomainController {
         hc.discardPending();
     }
 
-    public String launchPending(){
-        return hc.launchPending().toString();
+    public Integer launchPending(){
+        return hc.launchPending().getNumber();
     }
 
     public List<String> getPendingTeams(){

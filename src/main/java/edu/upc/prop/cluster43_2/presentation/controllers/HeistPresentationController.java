@@ -1,6 +1,7 @@
 package edu.upc.prop.cluster43_2.presentation.controllers;
 import edu.upc.prop.cluster43_2.domain.controllers.DomainController;
 import edu.upc.prop.cluster43_2.presentation.ui.HeistPanel;
+import edu.upc.prop.cluster43_2.presentation.ui.LogPresentation.RoundDetailDialog;
 
 import javax.swing.*;
 import java.util.List;
@@ -39,7 +40,7 @@ public class HeistPresentationController {
     public void proposeAutomatic(List<String> missions, List<String> henchmen) {
         domainCtrl.proposeAutomatic(missions, henchmen);
     }
-    public String launchPending() {
+    public Integer launchPending() {
         return domainCtrl.launchPending();
     }
     public List<String> planHeists() {
@@ -47,6 +48,13 @@ public class HeistPresentationController {
     }
     public void discardPending() {
         domainCtrl.discardPending();
+    }
+    public void showRoundDetails(int number) {
+        RoundDetailDialog dialog = new RoundDetailDialog(SwingUtilities.getWindowAncestor(view.getRoot()));
+        dialog.setRound(domainCtrl.getRoundInfo(number));
+        dialog.setAttempts(domainCtrl.getRoundAttempts(number));
+        dialog.setParticipation(domainCtrl.getRoundParticipants(number));
+        dialog.open();
     }
 
     // ===============================================================

@@ -1,5 +1,8 @@
 package edu.upc.prop.cluster43_2.domain.algorithms;
-
+/**
+ * @author Ángel Espinosa Corrales
+ *
+ * */
 public enum AssignerStrategy {
     BEST_STEP,
     SORTED,
