@@ -6,6 +6,10 @@ import edu.upc.prop.cluster43_2.domain.model.Role;
 
 import java.util.*;
 
+/**
+ * @author Ángel Espinosa Corrales
+ *
+ * */
 public class DynamicStrategy implements AutoAssignerStrategy{
     //Máximo de casillas de la tabla, si se supera no se ejecuta.
     public static final long MAX_CELLS = 4_000_000L;
