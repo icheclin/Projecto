@@ -20,8 +20,8 @@ public class DynamicStrategy implements AutoAssignerStrategy{
         for (Mission m : missions) {
             totalPeople += m.getHenchmanCount();
             for (Map.Entry<Role, Integer> e : m.getRequiredRoles().entrySet())
-                //TODO Reescribir de manera más simple como monta el mapa que almacena cuantos especialistas necesitaré en total
-                demand.merge(e.getKey(), e.getValue(), Integer::sum);
+                //TODO Cambiar el merge por algo mas entendible
+                demand.merge(e.getKey(),e.getValue(),Integer::sum);
         }
 
         List<Role> roles = new ArrayList<>(demand.keySet());
@@ -43,6 +43,7 @@ public class DynamicStrategy implements AutoAssignerStrategy{
             throw new InvalidDataException("Demasiadas misiones o secuaces para el algoritmo dinámico (más de " + MAX_CELLS + " casillas). Selecciona menos misiones y/o secuaces o escoge otro algoritmo.");
 
         //Ordeno las misiones por valor que proporciona cada especialista
+        //TODO Comprobar si necesito una nueva lista ordenada o puedo ordenar la lista misiones, ya que lo que recibo es una copia
         List<Mission> order = sortByValuePerSpecialist(missions, c);
 
         //Calculo y almaceno en un vector los valores que proporciona cada especialista de cada mision
@@ -151,6 +152,7 @@ public class DynamicStrategy implements AutoAssignerStrategy{
         //TODO Separar esto para que sea mas entendible
         order.sort((a, b) -> {
             int cmp = Double.compare(valuePerSpecialist(b,c), valuePerSpecialist(a,c));
+            //TODO Asegurarse que el compare es correcto y no necesita reverse
             return cmp != 0 ? cmp : c.compare(b, a);
         });
         return order;

@@ -237,7 +237,7 @@ public class HeistPanel {
         d.setStrategy(ctrl.getStrategyNames());
         d.open();
         if (!d.isAccepted()) return;
-
+        ctrl.setStrategy(d.getSelectedStrategy());
         List<String> elegidas = d.getSelectedMissions();
         try {
             ctrl.proposeAutomatic(elegidas, d.getSelectedHenchmen());

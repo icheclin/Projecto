@@ -119,6 +119,10 @@ public class DomainController {
     public void setCriterion(int c){
         hc.setCriterion(c);
     }
+    public void setStrategy(int s){
+        hc.setStrategy(s);
+    }
+
 
     public List<String> planHeists(){
         List<Mission> lm = hc.planHeists();

@@ -56,6 +56,9 @@ public class HeistPresentationController {
         dialog.setParticipation(domainCtrl.getRoundParticipants(number));
         dialog.open();
     }
+    public void setStrategy(int s){
+        domainCtrl.setStrategy(s);
+    }
 
     // ===============================================================
     //                            Getters

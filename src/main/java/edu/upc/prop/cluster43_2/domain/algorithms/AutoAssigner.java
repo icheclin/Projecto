@@ -69,7 +69,8 @@ public class AutoAssigner {
         List<Mission> chosen = buildStrategy(algorithm).select(new ArrayList<>(missions), henchmenLeft, available, c);
         executed = true;
 
-        for (Mission m : chosen) assignExpertTeam(indexOf.get(m), m);
+        for (Mission m : chosen)
+            assignExpertTeam(indexOf.get(m), m);
         finishHalfAssigned();
     }
     /**

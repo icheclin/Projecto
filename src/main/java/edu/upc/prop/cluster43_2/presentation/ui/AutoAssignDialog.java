@@ -142,6 +142,8 @@ public class AutoAssignDialog extends JDialog {
         return selected(henchmenModel);
     }
 
+    public int getSelectedStrategy(){return strategyCombo.getSelectedIndex();}
+
     private static List<String> selected(DefaultTableModel m) {
         List<String> res = new ArrayList<>();
         for (int r = 0; r < m.getRowCount(); r++) {
@@ -150,7 +152,6 @@ public class AutoAssignDialog extends JDialog {
         }
         return res;
     }
-
     public void open() {
         pack();
         setLocationRelativeTo(getOwner());
