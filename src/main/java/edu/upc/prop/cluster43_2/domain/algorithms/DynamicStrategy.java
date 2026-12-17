@@ -12,35 +12,43 @@ public class DynamicStrategy implements AutoAssignerStrategy{
     @Override
     public List<Mission> select(List<Mission> missions, int henchmenLeft, Map<Role, Integer> available, PriorityCriterion c) {
         if (missions.isEmpty() || henchmenLeft <= 0) return new ArrayList<>();
-        
-        //Ordeno las misiones por valor que proporciona cada especialista
-        List<Mission> order = sortByValuePerSpecialist(missions, c);
-        int M = order.size();
-        //Calculo almaceno en un vector los valores que proporciona cada especialista de cada mision
-        double[] w = new double[M];
-        for (int i = 0; i < M; i++) w[i] = valuePerSpecialist(order.get(i), c);
 
-        EnumMap<Role, Integer> demand = new EnumMap<>(Role.class);
+        int M = missions.size();
+
         long totalPeople = 0;
-        for (Mission m : order) {
+        EnumMap<Role, Integer> demand = new EnumMap<>(Role.class);
+        for (Mission m : missions) {
             totalPeople += m.getHenchmanCount();
             for (Map.Entry<Role, Integer> e : m.getRequiredRoles().entrySet())
                 //TODO Reescribir de manera más simple como monta el mapa que almacena cuantos especialistas necesitaré en total
                 demand.merge(e.getKey(), e.getValue(), Integer::sum);
         }
+
         List<Role> roles = new ArrayList<>(demand.keySet());
         int R = roles.size();
+
         //El vector lim representa la cantidad de especialistas máximos que puedo asignar, que es el minimo entre el total que piden las misiones y los que tengo
         int[] lim = new int[R];
         for (int k = 0; k < R; k++)
             lim[k] = Math.min(available.getOrDefault(roles.get(k), 0), demand.get(roles.get(k)));
+
         //maxN es el maximo de secuaces que podre asignar
         int maxN = (int) Math.min(henchmenLeft, totalPeople);
+
         // Calculo el tamaño de la tabla y salta un error en caso de que sea muy grande
         long cells = (M + 1L) * (maxN + 1L);
+
         for (int k = 0; k < R && cells <= MAX_CELLS; k++) cells *= (lim[k] + 1L);
         if (cells > MAX_CELLS)
             throw new InvalidDataException("Demasiadas misiones o secuaces para el algoritmo dinámico (más de " + MAX_CELLS + " casillas). Selecciona menos misiones y/o secuaces o escoge otro algoritmo.");
+
+        //Ordeno las misiones por valor que proporciona cada especialista
+        List<Mission> order = sortByValuePerSpecialist(missions, c);
+
+        //Calculo almaceno en un vector los valores que proporciona cada especialista de cada mision
+        double[] w = new double[M];
+        for (int i = 0; i < M; i++) w[i] = valuePerSpecialist(order.get(i), c);
+
         //size representa cuantos valores en cantidad puede tomar la cantidad de personas a asignar 0..maximo a asignar
         //es un vector porque la posicion 0 es para gente en general y las siguientes posiciones es lo mismo pero para los roles
         int[] size = new int[R + 1];
