@@ -45,7 +45,7 @@ public class DynamicStrategy implements AutoAssignerStrategy{
         //Ordeno las misiones por valor que proporciona cada especialista
         List<Mission> order = sortByValuePerSpecialist(missions, c);
 
-        //Calculo almaceno en un vector los valores que proporciona cada especialista de cada mision
+        //Calculo y almaceno en un vector los valores que proporciona cada especialista de cada mision
         double[] w = new double[M];
         for (int i = 0; i < M; i++) w[i] = valuePerSpecialist(order.get(i), c);
 
@@ -73,7 +73,7 @@ public class DynamicStrategy implements AutoAssignerStrategy{
         int[][] prev = new int[M + 1][cols];
         //relleno con -1 para indicar no calculado
         for (double[] row : value) Arrays.fill(row, -1);
-        //Habiendo valorado 0 misiones y 0
+        //Habiendo valorado 0 misiones y 0 secuaces
         value[0][0] = 0;
         //el vector s almacena cuantos especialistas hemos usado
         int[] s = new int[R];
@@ -86,7 +86,7 @@ public class DynamicStrategy implements AutoAssignerStrategy{
                 value[i][col] = value[i - 1][col];
                 prev[i][col] = col;
             }
-            //Calculo hasta que columna como mucho podré llegar ya que si necesito n personas no puedo asignar si n+1>(max personas peudo asignar)
+            //Calculo hasta que columna como mucho podré llegar ya que si necesito n personas no puedo asignar si n+1>(max personas puedo asignar)
             int colLimit = (maxN - n + 1) * stride[0];
             for (int col = 0; col < colLimit; col++) {
                 //para cada columna miro si hay alguna ganancia >= 0, si es así planteo que he hecho eso y calculo
@@ -113,7 +113,7 @@ public class DynamicStrategy implements AutoAssignerStrategy{
                     //añado stride segun rol a la nueva columna si mientras asigno
                     newCol += (s[k] + put) * stride[k + 1];
                 }
-                //el valor śi cojo la mision seria el valor de la fila anterior + la ganancia
+                //el valor si cojo la mision seria el valor de la fila anterior + la ganancia
                 double cand = value[i - 1][col] + gain;
                 //si el valor que acabo de calcular es mejor que el que ya tenia guardado lo guardo
                 //el valor anterior es el no escoger la mision o haber hecho otro camino de misiones

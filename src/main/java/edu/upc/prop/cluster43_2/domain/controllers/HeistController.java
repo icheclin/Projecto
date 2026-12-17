@@ -17,6 +17,7 @@ public class HeistController {
     private final MissionController missionController;
     private final HenchmanController henchmanController;
     private Criterion criterion;
+    private AssignerStrategy strategy;
     //private static HeistController instance; //Singleton
 
     //TODO Revisar estructuras de datos por si se pueden optimizar
@@ -39,6 +40,7 @@ public class HeistController {
         this.assignedHenchman = new LinkedHashMap<>();
         this.history = new ArrayList<>();
         setCriterion(-1);
+        setStrategy(-1);
     }
 
     //TODO Mantener el singleton?
@@ -180,6 +182,7 @@ public class HeistController {
             throw new InvalidStateException("La cantidad de misiones a asignar y la cantidad de misiones lanzables no coincide");
 
         AutoAssigner a = new AutoAssigner(missionList, henchmenFound, henchmenByRole);
+        a.run(strategy, getCriterionClass());
 
         for (Attempt att: a.getAutoAttempts()){
             String mission = att.getMission().getName();
@@ -265,6 +268,9 @@ public class HeistController {
         return history.get(number - 1);
     }
 
+    public void setStrategy(int s) {
+        this.strategy = AssignerStrategy.getStrategy(s);
+    }
     private PriorityCriterion getCriterionClass() {
         PriorityCriterion p;
          switch (criterion) {
