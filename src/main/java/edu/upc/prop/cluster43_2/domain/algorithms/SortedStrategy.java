@@ -3,10 +3,8 @@ package edu.upc.prop.cluster43_2.domain.algorithms;
 import edu.upc.prop.cluster43_2.domain.model.Mission;
 import edu.upc.prop.cluster43_2.domain.model.Role;
 
-import java.util.ArrayList;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+
 /**
  * @author Ángel Espinosa Corrales
  *
@@ -16,7 +14,8 @@ public class SortedStrategy implements AutoAssignerStrategy{
     public List<Mission> select(List<Mission> missions, int henchmenLeft,Map<Role, Integer> available, PriorityCriterion c) {
         if (missions.isEmpty() || henchmenLeft <= 0) return new ArrayList<>();
         //Ordeno la lista de misiones segun el criterio
-        missions.sort(c.comparator().reversed());
+        Comparator<Mission> cmp = Comparator.comparingDouble(a -> c.priority(a) * (1 - a.getFailureProb()));
+        missions.sort(cmp.reversed());
         //Contador de cuanta gente he dicho que necesitaré
         int used_people = 0;
         LinkedList<Mission> chosen = new LinkedList<>();

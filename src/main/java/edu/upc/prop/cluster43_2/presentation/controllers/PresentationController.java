@@ -7,7 +7,7 @@ import javax.swing.*;
 
 
 /**
- * @author Wanghan.Marc.Cui
+ * @author Wanghan Marc Cui
  */
 public class PresentationController {
     private final DomainController domainCtrl;
@@ -89,8 +89,8 @@ public class PresentationController {
     }
 
     public void manageLog() {
+        if (!show("log")) return;
         logPresentationController.listRounds();
-        view.show("log");
     }
 
     private boolean show(String card) {

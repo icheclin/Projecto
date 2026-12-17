@@ -128,6 +128,8 @@ public class DataController {
     /**
      * Reconstruye un intento resuelto y lo enlaza con su mision y sus henchman.
      *
+     * @param data informacion de los attempts
+     * @param date fecha y hora de ejecucion de los attempts
      * @return el intento reconstruido
      * @throws RuntimeException si los datos no son validos o el dominio falla
      */

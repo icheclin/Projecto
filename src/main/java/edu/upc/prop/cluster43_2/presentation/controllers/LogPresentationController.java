@@ -9,7 +9,7 @@ import javax.swing.*;
 
 
 /**
- * @author Wanghan.Marc.Cui
+ * @author Wanghan Marc Cui
  */
 public class LogPresentationController {
     private final DomainController domainCtrl;

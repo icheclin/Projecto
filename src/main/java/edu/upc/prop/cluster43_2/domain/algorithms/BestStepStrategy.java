@@ -54,9 +54,12 @@ public class BestStepStrategy implements AutoAssignerStrategy{
                     int subs = 0;
                     for (int j = 0; j<R;j++){
                         int spec_qty_need= m.getRequiredRoles().getOrDefault(roles.get(j),0);
+                        int spec_sub = 0;
                         if(spec_qty_need>lim[j]){
-                            subs+= spec_qty_need-lim[j];
+                            spec_sub+= spec_qty_need-lim[j];
                         }
+                        lim[j]-= (spec_qty_need-spec_sub);
+                        subs+=spec_sub;
                     }
                     double value = (n-subs) * valuePerSpecialist(m,c);
                     if(value>bestMissionValue){
@@ -65,6 +68,7 @@ public class BestStepStrategy implements AutoAssignerStrategy{
                         bestMissionHCount = n;
                     }else if (value == bestMissionValue){
                         if(n<bestMissionHCount){
+                            bestMissionIndex =i;
                             bestMissionValue = value;
                             bestMissionHCount = n;
                         }

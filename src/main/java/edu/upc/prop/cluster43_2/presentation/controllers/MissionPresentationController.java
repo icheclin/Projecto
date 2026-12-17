@@ -13,6 +13,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Controlador de presentacion especializado en las operaciones del panel de mision.
+ * @author Patricio André Rojas Condori
+ */
 public class MissionPresentationController {
     private final DomainController domainCtrl;
     private final MissionPanel view;

@@ -1,7 +1,6 @@
 package edu.upc.prop.cluster43_2.domain.controllers;
 
 import edu.upc.prop.cluster43_2.domain.algorithms.AssignerStrategy;
-import edu.upc.prop.cluster43_2.domain.algorithms.AutoAssignerStrategy;
 import edu.upc.prop.cluster43_2.domain.algorithms.Criterion;
 import edu.upc.prop.cluster43_2.domain.exceptions.AlreadyExistsException;
 import edu.upc.prop.cluster43_2.domain.exceptions.FileFormatException;
@@ -282,6 +281,9 @@ public class DomainController {
 
     private static Map<String, String> getParticipationInfo(Participation p) {
         Map<String, String> info = new LinkedHashMap<>();
+        info.put("number", Integer.toString(p.getAttempt().getAttemptNumber()));
+        info.put("status", p.getAttempt().getStatus().name());
+        info.put("timestamp", p.getAttempt().getTimeStamp().toString());
         info.put("missionname", p.getAttempt().getMission().getName());
         info.put("henchman", p.getHenchman().getName());
         info.put("role", p.getPlayedRole().toString());
@@ -315,6 +317,7 @@ public class DomainController {
         info.put("loot", Double.toString(a.getLoot()));
         info.put("donshare", Double.toString(a.getDonShare()));
         info.put("successrate", Double.toString(a.successProbability() * 100));
+        info.put("timestamp", a.getTimeStamp().toString());
         return info;
     }
 
@@ -334,7 +337,6 @@ public class DomainController {
                 if (a.getMission() != m) continue;
                 Map<String, String> info = getAttemptInfo(a);
                 info.put("round", Integer.toString(r.getNumber()));
-                info.put("timestamp", r.getTimeStamp().toString());
                 res.add(info);
             }
         }
@@ -436,8 +438,6 @@ public class DomainController {
         List<Map<String, String>> info = new ArrayList<>();
         for (Participation p : sc.getHenchman(name).getParticipations()) {
             Map<String, String> participationInfo = getParticipationInfo(p);
-            participationInfo.put("number", Integer.toString(p.getAttempt().getAttemptNumber()));
-            participationInfo.put("status", p.getAttempt().getStatus().name());
             info.add(participationInfo);
         }
         return info;

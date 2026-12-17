@@ -15,7 +15,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * @author Wanghan.Marc.Cui
+ * @author Wanghan Marc Cui
  */
 public class DashboardPanel {
     // ==================== Añadidos por Designer ====================
@@ -43,7 +43,7 @@ public class DashboardPanel {
     // Misiones
     private JLabel availableValue, blockedValue, failedValue, completedValue;
     // Operaciones
-    private JLabel roundsValue, attemptsValue, pendingTeamsValue;
+    private JLabel roundsValue, attemptsValue;
     // Secuaces
     private JLabel activeHenchmenValue, driverValue, gunnerValue, hackerValue, lockpickerValue, negotiatorValue;
 
@@ -108,7 +108,6 @@ public class DashboardPanel {
         // Heist:
         roundsValue = addStat(heistBlock, "Rondas realizadas:");
         attemptsValue = addStat(heistBlock, "Intentos totales:");
-        pendingTeamsValue = addStat(heistBlock, "Equipos pendientes:");
 
         // Henchman:
         activeHenchmenValue = addStat(henchmanBlock, "Totales:");
@@ -133,8 +132,8 @@ public class DashboardPanel {
                 .build();
 
         operativesRanking = RankingPanel.builder()
-                .columns("Secuaz", "Saldo")
-                .keys("name", "balance")
+                .columns("Secuaz", "Participaciones")
+                .keys("name", "participations")
                 .highlight(3, RankingPanel.Highlight.BOLD, RankingPanel.Highlight.SEPARATOR, RankingPanel.Highlight.BACKGROUND)
                 .build();
 
@@ -209,12 +208,10 @@ public class DashboardPanel {
 
     public void updateHeistSummary(
             int rounds,
-            int attempts,
-            int pendingTeams
+            int attempts
     ) {
         roundsValue.setText(formatNumber(rounds));
         attemptsValue.setText(formatNumber(attempts));
-        pendingTeamsValue.setText(formatNumber(pendingTeams));
     }
 
     public void updateHenchmanSummary(

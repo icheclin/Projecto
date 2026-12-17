@@ -5,8 +5,6 @@ import com.intellij.uiDesigner.core.GridLayoutManager;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ComponentAdapter;
-import java.awt.event.ComponentEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.HashMap;
@@ -14,14 +12,14 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * @author Wanghan.Marc.Cui
+ * @author Wanghan Marc Cui
  */
 public class MainFrame extends JFrame {
     private JPanel root;
     private JPanel navbar;
     private JPanel cards;
-    private ButtonGroup group;
-    private Map<String, JToggleButton> buttons;
+    private final ButtonGroup group;
+    private final Map<String, JToggleButton> buttons;
 
     // ===============================================================
     // Constructor

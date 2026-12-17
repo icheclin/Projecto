@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 import static edu.upc.prop.cluster43_2.presentation.controllers.Constants.*;
 
 /**
- * @author Wanghan.Marc.Cui
+ * @author Wanghan Marc Cui
  */
 public class LogPanel {
     private JPanel root;
@@ -75,11 +75,6 @@ public class LogPanel {
     // ========================== Listeners ==========================
     private Consumer<Integer> onShowRoundDetails = n -> {
     };
-
-    // =========================== Spinners ==========================
-    LocalDateTime min, max;
-
-
     // ===============================================================
     // Constructor
     // ===============================================================

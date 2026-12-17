@@ -6,7 +6,10 @@ import edu.upc.prop.cluster43_2.domain.exceptions.InvalidStateException;
 import edu.upc.prop.cluster43_2.domain.exceptions.NotFoundException;
 import org.junit.Test;
 
+import java.time.LocalDateTime;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Random;
 
 import static org.junit.Assert.*;
@@ -17,6 +20,7 @@ import static org.mockito.Mockito.*;
  * @author Wanghan Marc Cui
  */
 public class AttemptTest {
+    private final LocalDateTime now = LocalDateTime.of(1967,1,1,6,40);
 
     // ===================================================
     // MÉTODOS AUXILIARES
@@ -76,10 +80,84 @@ public class AttemptTest {
 
     @Test
     public void constructorNull() {
-        assertThrows(NullPointerException.class, () -> new Attempt((Mission) null));
+        assertThrows(NullPointerException.class, () -> new Attempt(null));
     }
 
-    // TODO: Añadir verificadores para constructor copia
+    @Test
+    public void fullConstructorValid() {
+        // Stubs/Mocks
+        EnumMap<Role, Integer> requiredRoles =  new EnumMap<>(Role.class);
+        requiredRoles.put(Role.DRIVER, 1);
+        requiredRoles.put(Role.GUNNER, 1);
+        Mission mission = mockMission(0, requiredRoles);
+
+        Henchman henchman1 = mock(Henchman.class);
+        when(henchman1.isSpecialistIn(Role.DRIVER)).thenReturn(true);
+        Henchman henchman2 = mock(Henchman.class);
+        when(henchman2.isSpecialistIn(Role.GUNNER)).thenReturn(true);
+
+        Map<Henchman, Role> assignments = new HashMap<>();
+        assignments.put(henchman1, Role.DRIVER);
+        assignments.put(henchman2, Role.GUNNER);
+
+        // Construcción
+        Attempt attempt = new Attempt(mission, 1, AttemptStatus.SUCCEEDED, assignments,
+                true, 100.0, 20.0, now);
+
+        // Assert
+        assertEquals(1, attempt.getAttemptNumber());
+        assertEquals(AttemptStatus.SUCCEEDED, attempt.getStatus());
+        assertTrue(attempt.getIsSuccessful());
+        assertEquals(100.0, attempt.getLoot(), 0.0);
+        assertEquals(20.0, attempt.getDonShare(), 0.000001);
+        assertEquals(now, attempt.getTimeStamp());
+        assertTrue(attempt.isValid());
+        assertEquals(2, attempt.getParticipation().size());
+        for (Participation participation : attempt.getParticipation()) {
+            assertSame(attempt, participation.getAttempt());
+            assertTrue(attempt.getParticipants().contains(participation.getHenchman()));
+            assertEquals(assignments.get(participation.getHenchman()), participation.getPlayedRole());
+            assertEquals(100.0 * Role.getShare(participation.getPlayedRole()), participation.getPayout(), 0.000001);
+        }
+        // El constructor no enlaza el intento con la misión ni con los secuaces
+        verify(mission, never()).addAttempt(any(Attempt.class));
+        verify(henchman1, never()).addParticipation(any(Participation.class));
+        verify(henchman2, never()).addParticipation(any(Participation.class));
+    }
+
+    @Test
+    public void fullConstructorNullTimeStamp() {
+        // Stubs/Mocks
+        EnumMap<Role, Integer> requiredRoles =  new EnumMap<>(Role.class);
+        requiredRoles.put(Role.DRIVER, 1);
+        Mission mission = mockMission(0, requiredRoles);
+
+        Henchman henchman = mock(Henchman.class);
+
+        Map<Henchman, Role> assignments = new HashMap<>();
+        assignments.put(henchman, Role.DRIVER);
+
+        // Assert
+        assertThrows(NullPointerException.class, () -> new Attempt(mission, 1, AttemptStatus.FAILED,
+                assignments, false, 0.0, 0.0, null));
+    }
+
+    @Test
+    public void fullConstructorPendingNullTimeStamp() {
+        // Stubs/Mocks
+        EnumMap<Role, Integer> requiredRoles =  new EnumMap<>(Role.class);
+        requiredRoles.put(Role.DRIVER, 1);
+        Mission mission = mockMission(0, requiredRoles);
+
+        // Construcción
+        Attempt attempt = new Attempt(mission, 1, AttemptStatus.PENDING, new HashMap<>(),
+                false, 0.0, 0.0, null);
+
+        // Assert
+        assertEquals(AttemptStatus.PENDING, attempt.getStatus());
+        assertFalse(attempt.isValid());
+        assertThrows(InvalidStateException.class, attempt::getTimeStamp);
+    }
 
     @Test
     public void assignValid() {
@@ -146,7 +224,7 @@ public class AttemptTest {
         // Construcción
         Attempt attempt = new Attempt(mission);
         attempt.assign(henchman1, Role.DRIVER);
-        attempt.resolve(rng);
+        attempt.resolve(rng, now);
 
         // Assert
         assertThrows(InvalidStateException.class, () -> attempt.assign(henchman2, Role.GUNNER));
@@ -330,10 +408,11 @@ public class AttemptTest {
 
         Random rng = new Random(69);
 
+
         // Construcción
         Attempt attempt = new Attempt(mission);
         attempt.assign(henchman, Role.DRIVER);
-        attempt.resolve(rng);
+        attempt.resolve(rng, now);
 
         // Assert
         assertThrows(InvalidStateException.class, () -> attempt.unassign(henchman));
@@ -690,12 +769,13 @@ public class AttemptTest {
         attempt.assign(henchman2, Role.GUNNER);
 
         // Assert
-        assertTrue(attempt.resolve(rng));
+        assertTrue(attempt.resolve(rng, now));
         assertTrue(attempt.getIsSuccessful());
         assertEquals(AttemptStatus.SUCCEEDED, attempt.getStatus());
         assertEquals(100.0, attempt.getLoot(), 0.0);
         assertEquals(20.0, attempt.getDonShare(),0.000001);
         assertEquals(2, attempt.getParticipation().size());
+        assertEquals(now, attempt.getTimeStamp());
         for (Participation participation : attempt.getParticipation()) {
             assertSame(attempt, participation.getAttempt());
             assertTrue(attempt.getParticipants().contains(participation.getHenchman()));
@@ -734,12 +814,13 @@ public class AttemptTest {
         attempt.assign(henchman2, Role.GUNNER);
 
         // Assert
-        assertFalse(attempt.resolve(rng));
+        assertFalse(attempt.resolve(rng, now));
         assertFalse(attempt.getIsSuccessful());
         assertEquals(AttemptStatus.FAILED, attempt.getStatus());
         assertEquals(0.0, attempt.getLoot(), 0.0);
         assertEquals(0.0, attempt.getDonShare(),0.000001);
         assertEquals(2, attempt.getParticipation().size());
+        assertEquals(now, attempt.getTimeStamp());
         for (Participation participation : attempt.getParticipation()) {
             assertSame(attempt, participation.getAttempt());
             assertTrue(attempt.getParticipants().contains(participation.getHenchman()));
@@ -765,7 +846,29 @@ public class AttemptTest {
         attempt.assign(henchman, Role.DRIVER);
 
         // Asserts
-        assertThrows(NullPointerException.class, () -> attempt.resolve(null));
+        assertThrows(NullPointerException.class, () -> attempt.resolve(null, now));
+        assertEquals(AttemptStatus.PENDING, attempt.getStatus());
+        assertThrows(InvalidStateException.class, attempt::getParticipation);
+        verify(mission, never()).addAttempt(any(Attempt.class));
+        verify(henchman, never()).addParticipation(any(Participation.class));
+    }
+
+    @Test
+    public void resolveNullTimeStamp() {
+        // Stubs/Mocks
+        EnumMap<Role, Integer> requiredRoles = new EnumMap<>(Role.class);
+        requiredRoles.put(Role.DRIVER, 1);
+        Mission mission = mockMission(0, requiredRoles);
+
+        Henchman henchman = mock(Henchman.class);
+        Random rng = new Random(69);
+
+        // Construcción
+        Attempt attempt = new Attempt(mission);
+        attempt.assign(henchman, Role.DRIVER);
+
+        // Asserts
+        assertThrows(NullPointerException.class, () -> attempt.resolve(rng, null));
         assertEquals(AttemptStatus.PENDING, attempt.getStatus());
         assertThrows(InvalidStateException.class, attempt::getParticipation);
         verify(mission, never()).addAttempt(any(Attempt.class));
@@ -789,7 +892,7 @@ public class AttemptTest {
 
 
         // Asserts
-        assertThrows(InvalidStateException.class, () -> attempt.resolve(rng));
+        assertThrows(InvalidStateException.class, () -> attempt.resolve(rng, now));
         assertEquals(AttemptStatus.PENDING, attempt.getStatus());
         assertThrows(InvalidStateException.class, attempt::getParticipation);
         verify(mission, never()).addAttempt(any(Attempt.class));
@@ -813,7 +916,7 @@ public class AttemptTest {
         when(mission.getNumAttempts()).thenReturn(1);
 
         // Asserts
-        assertThrows(InvalidStateException.class, () -> attempt.resolve(rng));
+        assertThrows(InvalidStateException.class, () -> attempt.resolve(rng, now));
         assertEquals(AttemptStatus.PENDING, attempt.getStatus());
         assertThrows(InvalidStateException.class, attempt::getParticipation);
         verify(mission, never()).addAttempt(any(Attempt.class));
@@ -836,7 +939,7 @@ public class AttemptTest {
 
         // Asserts
         assertFalse(attempt.isValid());
-        assertThrows(InvalidStateException.class, () -> attempt.resolve(rng));
+        assertThrows(InvalidStateException.class, () -> attempt.resolve(rng, now));
         assertEquals(AttemptStatus.PENDING, attempt.getStatus());
         assertThrows(InvalidStateException.class, attempt::getParticipation);
         verify(mission, never()).addAttempt(any(Attempt.class));
@@ -866,9 +969,10 @@ public class AttemptTest {
         attempt.assign(henchman, Role.DRIVER);
 
         // Assert
-        assertTrue(attempt.resolve(rng));
+        assertTrue(attempt.resolve(rng, now));
         Participation originalParticipation = attempt.getParticipation().getFirst();
-        assertThrows(InvalidStateException.class, () -> attempt.resolve(rng));
+        assertThrows(InvalidStateException.class, () -> attempt.resolve(rng, now));
+        assertEquals(now, attempt.getTimeStamp());
 
         assertEquals(AttemptStatus.SUCCEEDED, attempt.getStatus());
         assertEquals(1, attempt.getParticipation().size());
@@ -876,6 +980,7 @@ public class AttemptTest {
         verify(henchman, times(1)).addParticipation(originalParticipation);
         verify(henchman, times(1)).addEarnings(originalParticipation.getPayout());
         verify(mission, times(1)).addAttempt(attempt);
+        assertEquals(now, attempt.getTimeStamp());
     }
 
     @Test

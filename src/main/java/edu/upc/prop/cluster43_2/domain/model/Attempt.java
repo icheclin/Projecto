@@ -56,6 +56,7 @@ public class Attempt {
      * @param isSuccessful booleano que indica si el intento és exitoso.
      * @param loot botín ganado en el intento.
      * @param donShare parte del botín que se va para el Don.
+     * @param timeStamp el instante de tiempo en el que se ha resuelto el intento.
      * @throws NullPointerException Si alguno de los parámetros es null.
      * @throws InvalidDataException Si se incumple alguna regla del attempt.
      */

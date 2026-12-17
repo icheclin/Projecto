@@ -11,6 +11,9 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * @author Wanghan Marc Cui
+ */
 public class Constants {
 
     // ============================= ENUMS =============================

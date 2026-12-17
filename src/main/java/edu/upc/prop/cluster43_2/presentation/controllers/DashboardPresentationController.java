@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * @author Wanghan.Marc.Cui
+ * @author Wanghan Marc Cui
  */
 public class DashboardPresentationController {
     private final DomainController domainCtrl;
@@ -34,7 +34,7 @@ public class DashboardPresentationController {
     }
 
     public void updateSummary() {
-        double obtainedLootValue = 0, lootAtStakeValue = 0, successRateValue = 0;
+        double obtainedLootValue = 0, lootAtStakeValue = 0;
         int available = 0, blocked = 0, failed = 0, completed = 0;
         int totalAttempts = 0;
 
@@ -58,11 +58,10 @@ public class DashboardPresentationController {
         }
         Double successRate = totalAttempts == 0? null : (double) completed/totalAttempts;
         int roundsLaunched = domainCtrl.getHistory().size();
-        int pendingTeams   = domainCtrl.getPendingTeams().size();
 
         this.view.updateBalanceSummary(obtainedLootValue, lootAtStakeValue, successRate);
         this.view.updateMissionSummary(available, blocked, failed, completed);
-        this.view.updateHeistSummary(roundsLaunched, totalAttempts, pendingTeams);
+        this.view.updateHeistSummary(roundsLaunched, totalAttempts);
 
         int totalHenchman = 0, driver = 0, gunner = 0, hacker = 0, lockpicker = 0, negotiator = 0;
         for (Map<String, String> h:domainCtrl.getHenchmen()) {
