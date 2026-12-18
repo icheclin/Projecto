@@ -239,9 +239,9 @@ public class HeistPanel {
         if (!d.isAccepted()) return;
         ctrl.setStrategy(d.getSelectedStrategy());
         List<String> elegidas = d.getSelectedMissions();
-        List<Map<String,String>> sinEquipo = new ArrayList<>();
+        List<Map<String,String>> woTeam;
         try {
-            sinEquipo = ctrl.proposeAutomatic(elegidas, d.getSelectedHenchmen());
+            woTeam = ctrl.proposeAutomatic(elegidas, d.getSelectedHenchmen());
         } catch (RuntimeException ex) {
             JOptionPane.showMessageDialog(root, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             reloadKeepingSelection();
@@ -249,7 +249,7 @@ public class HeistPanel {
         }
         reloadKeepingSelection();
 
-        if (!sinEquipo.isEmpty()) showUnstaffed(sinEquipo);
+        if (!woTeam.isEmpty()) showUnstaffed(woTeam);
     }
 
     private void showUnstaffed(List<Map<String, String>> missions) {
@@ -291,6 +291,7 @@ public class HeistPanel {
         if (r != 0) return;
         try {
             int ronda = ctrl.launchPending();
+            reloadKeepingSelection();
             ctrl.showRoundDetails(ronda);
         } catch (RuntimeException ex) {
             JOptionPane.showMessageDialog(root, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
@@ -483,7 +484,6 @@ public class HeistPanel {
     public JComponent $$$getRootComponent$$$() {
         return root;
     }
-
 
     /**
      * Devuelve el panel raiz para anadirlo a la ventana principal.

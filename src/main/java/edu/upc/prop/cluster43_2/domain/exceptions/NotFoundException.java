@@ -1,7 +1,7 @@
 package edu.upc.prop.cluster43_2.domain.exceptions;
 
 /**
- * Se busca un elemento que no existe: un secuaz, una misión o un nodo del grafo.
+ * Se busca un elemento que no existe: un secuaz, una misión, una ronda o un nodo del grafo.
  *
  * @author Marc Guardi Porras
  */

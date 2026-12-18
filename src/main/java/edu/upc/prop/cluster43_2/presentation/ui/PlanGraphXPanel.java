@@ -15,10 +15,21 @@ import com.mxgraph.layout.hierarchical.mxHierarchicalLayout;
  *
  * */
 public class PlanGraphXPanel extends JPanel {
+    public static final int MAX_NODES = 1000;
 
-    public PlanGraphXPanel(List<String> plan, Map<String, Map<String, String>> info) {
+    public PlanGraphXPanel(List<String> fullPlan, Map<String, Map<String, String>> info) {
         setLayout(new BorderLayout());
 
+        boolean truncated = fullPlan.size() > MAX_NODES;
+        List<String> plan = truncated ? fullPlan.subList(0, MAX_NODES) : fullPlan;
+
+        if (truncated) {
+            JLabel warn = new JLabel("Mostrando solo las primeras " + MAX_NODES + " de "+ fullPlan.size() + " misiones (el grafo completo es demasiado grande).");
+            warn.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+            warn.setOpaque(true);
+            warn.setBackground(new Color(0xFFF3CD));
+            add(warn, BorderLayout.NORTH);
+        }
         mxGraph graph = new mxGraph();
         Object parent = graph.getDefaultParent();
         Map<String, Object> vertices = new HashMap<>();

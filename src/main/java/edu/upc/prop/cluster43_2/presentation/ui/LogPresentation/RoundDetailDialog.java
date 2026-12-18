@@ -11,8 +11,6 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 import javax.swing.text.StyleContext;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Map;
@@ -47,7 +45,7 @@ public class RoundDetailDialog extends JDialog {
      * Misiones y Secuaces són ocultos.
      */
     private final DefaultTableModel attemptModel = new DefaultTableModel(
-            new Object[]{"Misión", "Intento", "Resultado", "Prob.Exito", "Botín", "Parte del Don"}, 0) {
+            new Object[]{"Misión", "Intento", "Resultado", "Prob. éxito (%)", "Botín", "Parte del Don"}, 0) {
         @Override
         public boolean isCellEditable(int r, int c) {
             return false;
@@ -92,7 +90,7 @@ public class RoundDetailDialog extends JDialog {
     // Constructor
     // ===============================================================
     public RoundDetailDialog(Window owner) {
-        super(owner, "Detalle de ronda", ModalityType.APPLICATION_MODAL);
+        super(owner, "Detalles de ronda", ModalityType.APPLICATION_MODAL);
         setContentPane(contentPane);
         getRootPane().setDefaultButton(buttonClose);
 
@@ -102,11 +100,7 @@ public class RoundDetailDialog extends JDialog {
 
         setPreferredSize(new Dimension(750, 550));
 
-        buttonClose.addActionListener(new ActionListener() {
-            public void actionPerformed(ActionEvent e) {
-                onClose();
-            }
-        });
+        buttonClose.addActionListener(e -> onClose());
     }
 
     // ===============================================================
@@ -187,10 +181,10 @@ public class RoundDetailDialog extends JDialog {
     public void setRound(Map<String, String> info) {
         roundValue.setText(info.get("number"));
         dateValue.setText(LocalDateTime.parse(info.get("timestamp")).format(DATE_TIME));
-        lootValue.setText(info.get("loot") + " €");
+        lootValue.setText(createNumberFormat().format(Double.parseDouble(info.get("loot"))) + " €");
         attemptCountValue.setText(info.get("attempts"));
         succesCountValue.setText(info.get("succeeded"));
-        donShareValue.setText(info.get("donshare") + " €");
+        donShareValue.setText(createNumberFormat().format(Double.parseDouble(info.get("donshare"))) + " €");
     }
 
 

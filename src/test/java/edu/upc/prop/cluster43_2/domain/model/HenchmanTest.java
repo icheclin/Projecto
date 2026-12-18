@@ -15,7 +15,7 @@ import static org.mockito.Mockito.*;
  * Test para la clase Henchman.
  * <p>
  * Fixture: antes de cada test se crea un secuaz nuevo ("CJ", GUNNER, edad 16, teléfono "1234567890").
- * Participation se sustituye por un mock de Mockito, para probar Henchman aislado.
+ * Participation, Attempt y Mission se sustituyen por mocks de Mockito, para probar Henchman aislado.
  *
  * @author Marc Guardi Porras
  */
@@ -34,6 +34,15 @@ public class HenchmanTest {
         return p;
     }
 
+    // Crea un mock de Participation del secuaz indicado en un intento de la misión indicada
+    private Participation participationIn(Henchman henchman, Mission mission) {
+        Attempt attempt = mock(Attempt.class);
+        when(attempt.getMission()).thenReturn(mission);
+        Participation p = participationOf(henchman);
+        when(p.getAttempt()).thenReturn(attempt);
+        return p;
+    }
+
     /**
      * Objetivo: crear un secuaz con datos válidos.
      * Entrada: new Henchman("CJ", Role.GUNNER, 16, "1234567890")
@@ -42,15 +51,15 @@ public class HenchmanTest {
      */
     @Test
     public void constructorValidDataCreatesHenchman() {
-        Henchman h = new Henchman("CJ", Role.GUNNER, 16, "1234567890");
+        Henchman henchman = new Henchman("CJ", Role.GUNNER, 16, "1234567890");
 
-        assertEquals("CJ", h.getName());
-        assertEquals(Role.GUNNER, h.getSpecialty());
-        assertEquals(Integer.valueOf(16), h.getAge());
-        assertEquals("1234567890", h.getPhone());
-        assertEquals(0.0, h.getBalance(), 0.0);
-        assertFalse(h.isLiquidated());
-        assertTrue(h.getParticipations().isEmpty());
+        assertEquals("CJ", henchman.getName());
+        assertEquals(Role.GUNNER, henchman.getSpecialty());
+        assertEquals(Integer.valueOf(16), henchman.getAge());
+        assertEquals("1234567890", henchman.getPhone());
+        assertEquals(0.0, henchman.getBalance(), 0.0);
+        assertFalse(henchman.isLiquidated());
+        assertTrue(henchman.getParticipations().isEmpty());
     }
 
     /**
@@ -61,10 +70,10 @@ public class HenchmanTest {
      */
     @Test
     public void constructorNullAgeAndPhoneCreatesHenchman() {
-        Henchman h = new Henchman("CJ", Role.GUNNER, null, null);
+        Henchman henchman = new Henchman("CJ", Role.GUNNER, null, null);
 
-        assertNull(h.getAge());
-        assertNull(h.getPhone());
+        assertNull(henchman.getAge());
+        assertNull(henchman.getPhone());
     }
 
     /**
@@ -152,15 +161,15 @@ public class HenchmanTest {
      */
     @Test
     public void constructorWithoutAgeAndPhoneValidDataCreatesHenchman() {
-        Henchman h = new Henchman("CJ", Role.GUNNER);
+        Henchman henchman = new Henchman("CJ", Role.GUNNER);
 
-        assertEquals("CJ", h.getName());
-        assertEquals(Role.GUNNER, h.getSpecialty());
-        assertNull(h.getAge());
-        assertNull(h.getPhone());
-        assertEquals(0.0, h.getBalance(), 0.0);
-        assertFalse(h.isLiquidated());
-        assertTrue(h.getParticipations().isEmpty());
+        assertEquals("CJ", henchman.getName());
+        assertEquals(Role.GUNNER, henchman.getSpecialty());
+        assertNull(henchman.getAge());
+        assertNull(henchman.getPhone());
+        assertEquals(0.0, henchman.getBalance(), 0.0);
+        assertFalse(henchman.isLiquidated());
+        assertTrue(henchman.getParticipations().isEmpty());
     }
 
     /**
@@ -197,147 +206,6 @@ public class HenchmanTest {
     }
 
     /**
-     * Objetivo: cambiar la especialidad de un secuaz.
-     * Entrada: secuaz con especialidad GUNNER, h.setSpecialty(Role.HACKER)
-     * Salida esperada: getSpecialty() devuelve HACKER
-     * Clase: especialidad no nula (válida), caja negra
-     */
-    @Test
-    public void setSpecialtyValidRoleChangesSpecialty() {
-        h.setSpecialty(Role.HACKER);
-        assertEquals(Role.HACKER, h.getSpecialty());
-    }
-
-    /**
-     * Objetivo: lanzar una excepción y mantener la especialidad al cambiar la especialidad de un secuaz a null.
-     * Entrada: secuaz con especialidad GUNNER, h.setSpecialty(null)
-     * Salida esperada: una excepción de tipo InvalidDataException y la especialidad sigue siendo GUNNER
-     * Clase: especialidad nula (inválida), caja negra
-     */
-    @Test
-    public void setSpecialtyNullRoleThrowsExceptionAndDoesNotChangeSpecialty() {
-        try {
-            h.setSpecialty(null);
-            fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
-            assertEquals(Role.GUNNER, h.getSpecialty());
-        }
-    }
-
-    /**
-     * Objetivo: cambiar la edad de un secuaz a una edad válida.
-     * Entrada: secuaz con edad 16, h.setAge(25)
-     * Salida esperada: getAge() devuelve 25
-     * Clase: edad mayor de 16 (válida), caja negra
-     */
-    @Test
-    public void setAgeValidAgeChangesAge() {
-        h.setAge(25);
-        assertEquals(Integer.valueOf(25), h.getAge());
-    }
-
-    /**
-     * Objetivo: cambiar la edad de un secuaz a la edad mínima.
-     * Entrada: secuaz con edad 16, h.setAge(25) y después h.setAge(16)
-     * Salida esperada: getAge() devuelve 16
-     * Clase: edad 16 (límite válido), valor límite, caja negra
-     */
-    @Test
-    public void setAgeMinimumAgeChangesAge() {
-        h.setAge(25);
-        h.setAge(16);
-        assertEquals(Integer.valueOf(16), h.getAge());
-    }
-
-    /**
-     * Objetivo: borrar la edad de un secuaz.
-     * Entrada: secuaz con edad 16, h.setAge(null)
-     * Salida esperada: getAge() devuelve null
-     * Clase: edad nula (válida), caja negra
-     */
-    @Test
-    public void setAgeNullRemovesAge() {
-        h.setAge(null);
-        assertNull(h.getAge());
-    }
-
-    /**
-     * Objetivo: lanzar una excepción y mantener la edad al cambiar la edad de un secuaz a una edad inválida.
-     * Entrada: secuaz con edad 16, h.setAge(15)
-     * Salida esperada: una excepción de tipo InvalidDataException y la edad sigue siendo 16
-     * Clase: edad menor de 16 (inválida), valor límite, caja negra
-     */
-    @Test
-    public void setAgeUnderAgeThrowsException() {
-        try {
-            h.setAge(15);
-            fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
-            assertEquals(Integer.valueOf(16), h.getAge());
-        }
-    }
-
-    /**
-     * Objetivo: cambiar el teléfono de un secuaz a un teléfono válido.
-     * Entrada: secuaz con teléfono "1234567890", h.setPhone("0987654321")
-     * Salida esperada: getPhone() devuelve "0987654321"
-     * Clase: teléfono no vacío (válida), caja negra
-     */
-    @Test
-    public void setPhoneValidPhoneChangesPhone() {
-        h.setPhone("0987654321");
-        assertEquals("0987654321", h.getPhone());
-    }
-
-    /**
-     * Objetivo: borrar el teléfono de un secuaz.
-     * Entrada: secuaz con teléfono "1234567890", h.setPhone(null)
-     * Salida esperada: getPhone() devuelve null
-     * Clase: teléfono nulo (válida), caja negra
-     */
-    @Test
-    public void setPhoneNullRemovesPhone() {
-        h.setPhone(null);
-        assertNull(h.getPhone());
-    }
-
-    /**
-     * Objetivo: lanzar una excepción y mantener el teléfono al cambiar el teléfono de un secuaz a un teléfono vacío.
-     * Entrada: secuaz con teléfono "1234567890", h.setPhone("")
-     * Salida esperada: una excepción de tipo InvalidDataException y el teléfono sigue siendo "1234567890"
-     * Clase: teléfono vacío (inválida), caja negra
-     */
-    @Test
-    public void setPhoneEmptyPhoneThrowsException() {
-        try {
-            h.setPhone("");
-            fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
-            assertEquals("1234567890", h.getPhone());
-        }
-    }
-
-    /**
-     * Objetivo: lanzar una excepción y mantener el teléfono al cambiar el teléfono de un secuaz a un teléfono en blanco.
-     * Entrada: secuaz con teléfono "1234567890", h.setPhone("   ")
-     * Salida esperada: una excepción de tipo InvalidDataException y el teléfono sigue siendo "1234567890"
-     * Clase: teléfono solo con espacios (inválida), caja blanca (isBlank)
-     */
-    @Test
-    public void setPhoneBlankPhoneThrowsException() {
-        try {
-            h.setPhone("   ");
-            fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
-            assertEquals("1234567890", h.getPhone());
-        }
-    }
-
-    /**
      * Objetivo: liquidar un secuaz.
      * Entrada: secuaz activo, h.liquidate()
      * Salida esperada: el secuaz está liquidado
@@ -361,8 +229,7 @@ public class HenchmanTest {
         try {
             h.liquidate();
             fail("Expected InvalidStateException to be thrown");
-        }
-        catch (InvalidStateException e) {
+        } catch (InvalidStateException e) {
             assertTrue(h.isLiquidated());
         }
     }
@@ -415,8 +282,7 @@ public class HenchmanTest {
         try {
             h.addEarnings(-50);
             fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
+        } catch (InvalidDataException e) {
             assertEquals(0.0, h.getBalance(), 0.0);
         }
     }
@@ -432,8 +298,7 @@ public class HenchmanTest {
         try {
             h.addEarnings(Double.NaN);
             fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
+        } catch (InvalidDataException e) {
             assertEquals(0.0, h.getBalance(), 0.0);
         }
     }
@@ -449,8 +314,7 @@ public class HenchmanTest {
         try {
             h.addEarnings(Double.POSITIVE_INFINITY);
             fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
+        } catch (InvalidDataException e) {
             assertEquals(0.0, h.getBalance(), 0.0);
         }
     }
@@ -502,14 +366,14 @@ public class HenchmanTest {
         try {
             h.addParticipation(null);
             fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
+        } catch (InvalidDataException e) {
             assertTrue(h.getParticipations().isEmpty());
         }
     }
 
     /**
-     * Objetivo: lanzar una excepción al añadir una participación de otro secuaz y dejar las participaciones sin cambios.
+     * Objetivo: lanzar una excepción al añadir una participación de otro secuaz y dejar las participaciones sin
+     * cambios.
      * Entrada: secuaz sin participaciones, h.addParticipation(p) con p mock cuyo secuaz es otro
      * Salida esperada: una excepción de tipo InvalidDataException y el secuaz sigue sin participaciones
      * Clase: participación de otro secuaz (inválida), caja negra
@@ -522,8 +386,7 @@ public class HenchmanTest {
         try {
             h.addParticipation(p);
             fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
+        } catch (InvalidDataException e) {
             assertTrue(h.getParticipations().isEmpty());
         }
     }
@@ -542,8 +405,7 @@ public class HenchmanTest {
         try {
             h.addParticipation(p);
             fail("Expected AlreadyExistsException to be thrown");
-        }
-        catch (AlreadyExistsException e) {
+        } catch (AlreadyExistsException e) {
             assertEquals(1, h.getParticipations().size());
         }
     }
@@ -563,6 +425,66 @@ public class HenchmanTest {
 
         assertEquals(1, h.getParticipations().size());
         assertSame(p, h.getParticipations().getFirst());
+    }
+
+    /**
+     * Objetivo: contar las participaciones del secuaz.
+     * Entrada: secuaz sin participaciones y después con dos, h.getParticipationCount()
+     * Salida esperada: 0 al principio y 2 después de añadir las dos participaciones
+     * Clase: sin participaciones y con varias (válidas), caja negra
+     */
+    @Test
+    public void getParticipationCountReturnsNumberOfParticipations() {
+        assertEquals(0, h.getParticipationCount());
+
+        h.addParticipation(participationOf(h));
+        h.addParticipation(participationOf(h));
+
+        assertEquals(2, h.getParticipationCount());
+    }
+
+    /**
+     * Objetivo: contar 0 misiones si el secuaz no ha participado en ninguna.
+     * Entrada: secuaz sin participaciones, h.getMissionCount()
+     * Salida esperada: 0
+     * Clase: sin participaciones (límite), caja negra
+     */
+    @Test
+    public void getMissionCountWithoutParticipationsReturnsZero() {
+        assertEquals(0, h.getMissionCount());
+    }
+
+    /**
+     * Objetivo: contar una sola vez una misión en la que el secuaz ha participado en varios intentos.
+     * Entrada: secuaz con dos participaciones en intentos de la misma misión, h.getMissionCount()
+     * Salida esperada: 1, aunque tiene 2 participaciones
+     * Clase: varios intentos de una misión, caja blanca (se cuentan misiones distintas)
+     */
+    @Test
+    public void getMissionCountSameMissionTwiceCountsOnce() {
+        Mission mission = mock(Mission.class);
+        h.addParticipation(participationIn(h, mission));
+        h.addParticipation(participationIn(h, mission));
+
+        assertEquals(2, h.getParticipationCount());
+        assertEquals(1, h.getMissionCount());
+    }
+
+    /**
+     * Objetivo: contar las misiones distintas en las que ha participado el secuaz.
+     * Entrada: secuaz con dos participaciones en la misión A y una en la misión B, h.getMissionCount()
+     * Salida esperada: 2
+     * Clase: varias misiones, alguna con varios intentos, caja negra
+     */
+    @Test
+    public void getMissionCountDifferentMissionsCountsEach() {
+        Mission a = mock(Mission.class);
+        Mission b = mock(Mission.class);
+        h.addParticipation(participationIn(h, a));
+        h.addParticipation(participationIn(h, a));
+        h.addParticipation(participationIn(h, b));
+
+        assertEquals(2, h.getMissionCount());
     }
 
     /**
@@ -596,19 +518,5 @@ public class HenchmanTest {
     @Test
     public void isSpecialistInNullRoleReturnsFalse() {
         assertFalse(h.isSpecialistIn(null));
-    }
-
-    /**
-     * Objetivo: indicar que el secuaz es especialista en su nueva especialidad después de cambiarla.
-     * Entrada: secuaz con especialidad GUNNER, h.setSpecialty(Role.HACKER) y después h.isSpecialistIn(Role.HACKER)
-     * Salida esperada: true para HACKER y false para GUNNER
-     * Clase: especialidad cambiada, caja negra
-     */
-    @Test
-    public void isSpecialistInAfterSetSpecialtyUsesNewSpecialty() {
-        h.setSpecialty(Role.HACKER);
-
-        assertTrue(h.isSpecialistIn(Role.HACKER));
-        assertFalse(h.isSpecialistIn(Role.GUNNER));
     }
 }

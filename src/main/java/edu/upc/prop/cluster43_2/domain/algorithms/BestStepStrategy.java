@@ -20,21 +20,20 @@ public class BestStepStrategy implements AutoAssignerStrategy{
         boolean allAssigned = false;
 
         long totalPeople = 0;
-        EnumMap<Role, Integer> demand = new EnumMap<>(Role.class);
+        EnumMap<Role, Integer> specs_need = new EnumMap<>(Role.class);
         for (Mission m : missions) {
             totalPeople += m.getHenchmanCount();
             for (Map.Entry<Role, Integer> e : m.getRequiredRoles().entrySet())
-                //TODO Cambiar el merge por algo mas entendible
-                demand.merge(e.getKey(),e.getValue(),Integer::sum);
+                specs_need.put(e.getKey(),specs_need.getOrDefault(e.getKey(),0)+e.getValue());
         }
 
-        List<Role> roles = new ArrayList<>(demand.keySet());
+        List<Role> roles = new ArrayList<>(specs_need.keySet());
         int R = roles.size();
 
         //El vector lim representa la cantidad de especialistas máximos que puedo asignar, que es el minimo entre el total que piden las misiones y los que tengo
-        int[] lim = new int[R];
+        int[] specs_lim = new int[R];
         for (int k = 0; k < R; k++)
-            lim[k] = Math.min(available.getOrDefault(roles.get(k), 0), demand.get(roles.get(k)));
+            specs_lim[k] = Math.min(available.getOrDefault(roles.get(k), 0), specs_need.get(roles.get(k)));
 
         //maxN es el maximo de secuaces que como mucho podre asignar
         int maxN = (int) Math.min(henchmenLeft, totalPeople);
@@ -54,8 +53,8 @@ public class BestStepStrategy implements AutoAssignerStrategy{
                     int subs = 0;
                     for (int j = 0; j<R; j++) {
                         int need = m.getRequiredRoles().getOrDefault(roles.get(j), 0);
-                        if (need > lim[j])
-                            subs += need - lim[j];
+                        if (need > specs_lim[j])
+                            subs += need - specs_lim[j];
                     }
                     double value = (n-subs) * valuePerSpecialist(m,c);
                     if (value <= 0) continue;
@@ -78,7 +77,7 @@ public class BestStepStrategy implements AutoAssignerStrategy{
                 chosen.addLast(best);
                 for (int j = 0; j < R; j++) {
                     int need = best.getRequiredRoles().getOrDefault(roles.get(j), 0);
-                    lim[j] -= Math.min(need, lim[j]);
+                    specs_lim[j] -= Math.min(need, specs_lim[j]);
                 }
                 assignedMissions[bestMissionIndex] = true;
                 used_people+= best.getHenchmanCount();

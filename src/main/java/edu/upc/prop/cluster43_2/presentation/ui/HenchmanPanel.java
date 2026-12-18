@@ -9,6 +9,7 @@ import javax.swing.*;
 import javax.swing.border.TitledBorder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 import java.awt.*;
@@ -68,16 +69,16 @@ public class HenchmanPanel {
     private static final int ROLE_COLUMN = 1;
     private static final int AGE_COLUMN = 2;
     private static final int BALANCE_COLUMN = 4;
-    private static final int PARTICIPATIONS_COLUMN = 5;
+    private static final int MISSIONS_COLUMN = 5;
     private static final int STATUS_COLUMN = 6;
 
     // ===============================================================
     //  Tabla
     // ===============================================================
 
-    // Columnas de la tabla: no editables y con su tipo para ordenar bien
+    // Columnas de la tabla, no editables y con su tipo para ordenar
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new Object[]{"Nombre", "Rol", "Edad", "Teléfono", "Saldo", "Participaciones", "Estado"}, 0) {
+            new Object[]{"Nombre", "Rol", "Edad", "Teléfono", "Saldo", "Misiones", "Estado"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -86,7 +87,7 @@ public class HenchmanPanel {
         @Override
         public Class<?> getColumnClass(int column) {
             return switch (column) {
-                case AGE_COLUMN, PARTICIPATIONS_COLUMN -> Integer.class;
+                case AGE_COLUMN, MISSIONS_COLUMN -> Integer.class;
                 case BALANCE_COLUMN -> Double.class;
                 default -> String.class;
             };
@@ -181,6 +182,15 @@ public class HenchmanPanel {
     }
 
     /**
+     * Muestra un mensaje informativo.
+     *
+     * @param message texto del mensaje
+     */
+    public void showMessage(String message) {
+        JOptionPane.showMessageDialog(root, message, "Secuaces", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    /**
      * Rellena el filtro de rol con "Todos" y los roles indicados, en castellano.
      *
      * @param roles nombres de los roles ({@code DRIVER}, {@code GUNNER}...)
@@ -211,10 +221,10 @@ public class HenchmanPanel {
             tableModel.addRow(new Object[]{
                     henchman.get("name"),
                     roleText(henchman.get("role")),
-                    age.isEmpty() ? Constants.EMPTY_VALUE : Integer.valueOf(age),
+                    age.isEmpty() ? null : Integer.valueOf(age),
                     textOrEmpty(henchman.get("phone")),
                     Double.parseDouble(henchman.get("balance")),
-                    Integer.parseInt(henchman.get("participations")),
+                    Integer.parseInt(henchman.get("missions")),
                     Constants.henchmanStatusText(Boolean.parseBoolean(henchman.get("liquidated")))
             });
         }
@@ -223,10 +233,10 @@ public class HenchmanPanel {
     }
 
     // ===============================================================
-    //  Funciones init
+    //  Inicialización
     // ===============================================================
 
-    // Configura el título y el selector de ficheros
+    // Configura el título, el selector de ficheros y el filtro de rol
     private void initComponents() {
         fileChooser = new JFileChooser();
         titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, Constants.TITLE_SIZE));
@@ -242,6 +252,19 @@ public class HenchmanPanel {
         henchmenTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         henchmenTable.getTableHeader().setReorderingAllowed(false);
         henchmenTable.getColumnModel().getColumn(BALANCE_COLUMN).setCellRenderer(Constants.createNumberRenderer());
+        henchmenTable.getColumnModel().getColumn(AGE_COLUMN).setCellRenderer(createAgeRenderer());
+    }
+
+    // Las edades desconocidas son null para poder ordenar la columna; se pintan con un guion
+    private static DefaultTableCellRenderer createAgeRenderer() {
+        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
+            @Override
+            protected void setValue(Object value) {
+                setText(value == null ? Constants.EMPTY_VALUE : value.toString());
+            }
+        };
+        renderer.setHorizontalAlignment(SwingConstants.RIGHT);
+        return renderer;
     }
 
     // Conecta los filtros y los botones con sus acciones

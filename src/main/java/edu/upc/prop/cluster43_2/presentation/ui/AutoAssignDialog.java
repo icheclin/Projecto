@@ -123,15 +123,13 @@ public class AutoAssignDialog extends JDialog {
             henchmenModel.addRow(new Object[]{true, h.get("name"), Constants.ROLE_TEXT.getOrDefault(h.get("role"), h.get("role"))});
         }
     }
+
     public void setStrategy(List<String> strategies) {
         List<String> strats = new ArrayList<>(strategies.size());
-        for(int i = 0;i<strategies.size();i++){
-            strats.add(i,Constants.STRATEGY_TEXT.getOrDefault(strategies.get(i),strategies.get(i)));
+        for (int i = 0; i < strategies.size(); i++) {
+            strats.add(i, Constants.STRATEGY_TEXT.getOrDefault(strategies.get(i), strategies.get(i)));
         }
         strategyCombo.setModel(new DefaultComboBoxModel<>(strats.toArray(new String[0])));
-    }
-    public String getStrategy() {
-        return (String) strategyCombo.getSelectedItem();
     }
 
     public List<String> getSelectedMissions() {
@@ -191,7 +189,7 @@ public class AutoAssignDialog extends JDialog {
         buttonOK.setText("OK");
         panel2.add(buttonOK, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         buttonCancel = new JButton();
-        buttonCancel.setText("Cancel");
+        buttonCancel.setText("Cancelar");
         panel2.add(buttonCancel, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JPanel panel3 = new JPanel();
         panel3.setLayout(new GridLayoutManager(2, 2, new Insets(0, 0, 0, 0), -1, -1));

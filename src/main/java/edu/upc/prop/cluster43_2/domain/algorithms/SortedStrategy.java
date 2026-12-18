@@ -21,13 +21,12 @@ public class SortedStrategy implements AutoAssignerStrategy{
         int used_people = 0;
         LinkedList<Mission> chosen = new LinkedList<>();
         //Recorro las misiones en orden
-        for (int i = 0;i<order.size();i++){
-            Mission m = order.get(i);
+        for (Mission m : order) {
             if (c.priority(m) * (1 - m.getFailureProb()) <= 0) continue;
             int p = m.getHenchmanCount();
-            if(used_people + p > henchmenLeft) continue;
+            if (used_people + p > henchmenLeft) continue;
             used_people += p;
-            chosen.addLast(order.get(i));
+            chosen.addLast(m);
         }
         return chosen;
     }

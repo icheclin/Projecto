@@ -16,7 +16,6 @@ public class AutoAssigner {
     private boolean[] assignedMissions;
     private EnumMap<Role, LinkedList<Henchman>> unassigned;
     private int henchmenLeft;
-    private int substitutesCount;
     private LinkedList<Attempt> halfAssigned;
     private ArrayList<Mission> missions;
     private LinkedList<Attempt> autoAttempts;
@@ -41,7 +40,6 @@ public class AutoAssigner {
         for (Map.Entry<Role, LinkedList<Henchman>> e : unassigned.entrySet()) {
             this.unassigned.put(e.getKey(), new LinkedList<>(e.getValue()));
         }
-        this.substitutesCount = 0;
         this.halfAssigned = new LinkedList<>();
         this.assignedMissions = new boolean[this.missions.size()];
         this.autoAttempts = new LinkedList<>();
@@ -119,7 +117,6 @@ public class AutoAssigner {
         //Si tiene sustitutos me guardo el intento para completar luego y apunto cuantos sustitutos necesito globalmente
         if (subs > 0) {
             halfAssigned.addLast(a);
-            substitutesCount += subs;
         } else {
             autoAttempts.addLast(a);
         }

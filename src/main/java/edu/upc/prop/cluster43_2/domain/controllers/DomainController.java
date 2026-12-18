@@ -15,7 +15,10 @@ import java.util.*;
  * Controlador principal de dominio, sirve como fachada traductora entre
  * clases de dominio --> Objetos java simples
  *
- * @author todos nosotros
+ * @author Patricio André Rojas Condori
+ * @author Wanghan Marc Cui
+ * @author Ángel Espinosa Corrales
+ * @author Marc Guardi Porras
  */
 public class DomainController {
     private final HeistController hc;
@@ -356,7 +359,9 @@ public class DomainController {
     }
 
 
-    // SECUACES
+    // ===============================================================
+    //  Secuaces (Marc Guardi Porras)
+    // ===============================================================
 
     /**
      * Da de alta un secuaz.
@@ -365,8 +370,8 @@ public class DomainController {
      * @param role especialidad, en inglés o en castellano
      * @param age edad, o {@code null}
      * @param phone teléfono, o {@code null}
-     * @throws InvalidDataException si el nombre es nulo o está vacío, la edad es menor que 16, el teléfono está vacío,
-     * o el rol es nulo, vacío o no existe
+     * @throws InvalidDataException si el nombre es nulo o está vacío, la edad es menor que 16, el teléfono está
+     * vacío, o el rol es nulo, vacío o no existe
      * @throws AlreadyExistsException si ya existe un secuaz con ese nombre
      */
     public void hireHenchman(String name, String role, Integer age, String phone) {
@@ -391,18 +396,20 @@ public class DomainController {
      * Si alguna línea es errónea, no se da de alta ningún secuaz.
      *
      * @param lines líneas del fichero
+     * @return el número de secuaces dados de alta
      * @throws InvalidDataException si {@code lines} es nula
      * @throws FileFormatException si alguna línea es errónea; indica el número de línea
      */
-    public void importHenchmen(List<String> lines) {
-        sc.importHenchmen(lines);
+    public int importHenchmen(List<String> lines) {
+        return sc.importHenchmen(lines);
     }
 
     /**
      * Devuelve los datos de un secuaz.
      * <p>
-     * Claves del mapa: {@code name}, {@code role}, {@code age}, {@code phone}, {@code balance}, {@code liquidated}
-     * y {@code participations}. La edad y el teléfono son una cadena vacía si no se conocen.
+     * Claves del mapa: {@code name}, {@code role}, {@code age}, {@code phone}, {@code balance}, {@code liquidated},
+     * {@code participations} (intentos en los que ha participado) y {@code missions} (misiones distintas). La edad
+     * y el teléfono son una cadena vacía si no se conocen.
      *
      * @param name nombre
      * @return los datos del secuaz
@@ -416,9 +423,9 @@ public class DomainController {
     /**
      * Devuelve las participaciones de un secuaz en los golpes ya resueltos.
      * <p>
-     * Claves de cada mapa: {@code missionname}, {@code number} (número del intento), {@code role} (rol que ejerció),
-     * {@code specialist} ({@code true} si era su especialidad), {@code payout} y {@code status}
-     * ({@code SUCCEEDED} o {@code FAILED}).
+     * Claves de cada mapa: {@code missionname}, {@code number} (número del intento), {@code timestamp} (fecha y hora
+     * del intento), {@code henchman}, {@code role} (rol que ejerció), {@code specialist} ({@code true} si era su
+     * especialidad), {@code payout} y {@code status} ({@code SUCCEEDED} o {@code FAILED}).
      *
      * @param name nombre del secuaz
      * @return una lista con los datos de cada participación, en el orden en que se hicieron; vacía si no tiene
@@ -428,8 +435,7 @@ public class DomainController {
     public List<Map<String, String>> getHenchmanParticipations(String name) {
         List<Map<String, String>> info = new ArrayList<>();
         for (Participation p : sc.getHenchman(name).getParticipations()) {
-            Map<String, String> participationInfo = getParticipationInfo(p);
-            info.add(participationInfo);
+            info.add(getParticipationInfo(p));
         }
         return info;
     }
@@ -471,36 +477,10 @@ public class DomainController {
     }
 
     /**
-     * Devuelve los datos de los secuaces no liquidados con una especialidad.
-     *
-     * @param role especialidad, en inglés o en castellano
-     * @return lista con los datos de cada secuaz, en orden alfabético; vacía si no hay
-     * @throws InvalidDataException si el rol es nulo o no existe
-     */
-    public List<Map<String, String>> getActiveHenchmen(String role) {
-        if (role == null) {
-            throw new InvalidDataException("Role can't be null");
-        }
-        return henchmenInfo(sc.getActiveHenchmen(Role.parse(role)));
-    }
-
-    /**
-     * Devuelve el saldo de un secuaz.
-     *
-     * @param name nombre
-     * @return el saldo
-     * @throws InvalidDataException si el nombre es nulo o está vacío
-     * @throws NotFoundException si no existe ningún secuaz con ese nombre
-     */
-    public double accountBalance(String name) {
-        return sc.accountBalance(name);
-    }
-
-    /**
-     * Devuelve la hoja de servicios de un secuaz: el número de veces que ha participado en un golpe.
+     * Devuelve la hoja de servicios de un secuaz: el número de misiones distintas en las que ha participado.
      *
      * @param name nombre del secuaz
-     * @return el número de participaciones
+     * @return el número de misiones distintas
      * @throws InvalidDataException si el nombre es nulo o está vacío
      * @throws NotFoundException si no existe ningún secuaz con ese nombre
      */
@@ -509,11 +489,11 @@ public class DomainController {
     }
 
     /**
-     * Devuelve los datos de los n secuaces que han participado en más golpes.
+     * Devuelve los datos de los n secuaces que han participado en más misiones distintas.
      *
      * @param n número de secuaces a devolver
-     * @return lista con los datos de cada secuaz, de más a menos participaciones y, si empatan, por orden
-     * alfabético; vacía si no hay
+     * @return lista con los datos de cada secuaz, de más a menos misiones y, si empatan, por orden alfabético;
+     * vacía si no hay
      * @throws InvalidDataException si {@code n} es negativo
      */
     public List<Map<String, String>> getTopOperatives(int n) {
@@ -530,6 +510,7 @@ public class DomainController {
         info.put("balance", String.valueOf(h.getBalance()));
         info.put("liquidated", String.valueOf(h.isLiquidated()));
         info.put("participations", String.valueOf(h.getParticipationCount()));
+        info.put("missions", String.valueOf(h.getMissionCount()));
         return info;
     }
 

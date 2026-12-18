@@ -1,7 +1,8 @@
 package edu.upc.prop.cluster43_2.domain.exceptions;
 
 /**
- * Se intenta dar de alta un elemento que ya existe: un nombre repetido o un secuaz que ya está asignado.
+ * Se intenta dar de alta un elemento que ya existe: un secuaz, una misión o un nodo del grafo con un nombre repetido,
+ * o una participación repetida.
  *
  * @author Marc Guardi Porras
  */

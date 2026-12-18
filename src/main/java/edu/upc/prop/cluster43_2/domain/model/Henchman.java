@@ -3,7 +3,6 @@ package edu.upc.prop.cluster43_2.domain.model;
 import edu.upc.prop.cluster43_2.domain.exceptions.AlreadyExistsException;
 import edu.upc.prop.cluster43_2.domain.exceptions.InvalidDataException;
 import edu.upc.prop.cluster43_2.domain.exceptions.InvalidStateException;
-import edu.upc.prop.cluster43_2.domain.exceptions.NotFoundException;
 
 import java.util.*;
 
@@ -18,11 +17,13 @@ public class Henchman {
     // Edad mínima que puede tener un secuaz
     private static final int MIN_AGE = 16;
 
-    // Nombre, especialidad, edad, teléfono, saldo, estado y participaciones del secuaz
+    // Datos del secuaz, que no cambian después de crearlo
     private final String name;
-    private Role specialty;
-    private Integer age;
-    private String phone;
+    private final Role specialty;
+    private final Integer age;
+    private final String phone;
+
+    // Saldo, estado y participaciones, que cambian con cada golpe y al liquidarlo
     private double balance;
     private boolean liquidated;
     private final List<Participation> participations = new ArrayList<>();
@@ -80,17 +81,6 @@ public class Henchman {
     }
 
     /**
-     * Cambia la especialidad.
-     *
-     * @param specialty nueva especialidad
-     * @throws InvalidDataException si es nula
-     */
-    public void setSpecialty(Role specialty) {
-        checkSpecialty(specialty);
-        this.specialty = specialty;
-    }
-
-    /**
      * Devuelve la edad.
      *
      * @return la edad, o {@code null} si no se conoce
@@ -100,34 +90,12 @@ public class Henchman {
     }
 
     /**
-     * Cambia la edad.
-     *
-     * @param age nueva edad, o {@code null}
-     * @throws InvalidDataException si es menor de 16
-     */
-    public void setAge(Integer age) {
-        checkAge(age);
-        this.age = age;
-    }
-
-    /**
      * Devuelve el teléfono.
      *
      * @return el teléfono, o {@code null} si no se conoce
      */
     public String getPhone() {
         return phone;
-    }
-
-    /**
-     * Cambia el teléfono.
-     *
-     * @param phone nuevo teléfono, o {@code null}
-     * @throws InvalidDataException si está vacío
-     */
-    public void setPhone(String phone) {
-        checkPhone(phone);
-        this.phone = phone;
     }
 
     /**
@@ -167,6 +135,20 @@ public class Henchman {
     }
 
     /**
+     * Devuelve el número de misiones distintas en las que ha participado. Varios intentos de la misma misión cuentan
+     * como una sola. Coste O(p), donde p es el número de participaciones.
+     *
+     * @return el número de misiones distintas
+     */
+    public int getMissionCount() {
+        Set<Mission> missions = new HashSet<>();
+        for (Participation participation : participations) {
+            missions.add(participation.getAttempt().getMission());
+        }
+        return missions.size();
+    }
+
+    /**
      * Liquida al secuaz.
      *
      * @throws InvalidStateException si ya estaba liquidado
@@ -192,22 +174,6 @@ public class Henchman {
     }
 
     /**
-     * Resta una cantidad al saldo.
-     *
-     * @param amount cantidad restada
-     * @throws InvalidDataException si es negativa, NaN o infinita, o mayor que el saldo
-     */
-    public void subtractEarnings(double amount) {
-        if (!Double.isFinite(amount) || amount < 0) {
-            throw new InvalidDataException("Amount must be a non-negative number");
-        }
-        if (amount > balance) {
-            throw new InvalidDataException("Amount can't be greater than balance");
-        }
-        balance -= amount;
-    }
-
-    /**
      * Añade una participación del secuaz.
      *
      * @param participation participación
@@ -225,23 +191,6 @@ public class Henchman {
             throw new AlreadyExistsException("Participation already added");
         }
         participations.add(participation);
-    }
-
-    /**
-     * Elimina una participación del secuaz.
-     *
-     * @param participation participación
-     * @throws InvalidDataException si es nula
-     * @throws NotFoundException si no estaba
-     */
-    public void removeParticipation(Participation participation) {
-        if (participation == null) {
-            throw new InvalidDataException("Participation can't be null");
-        }
-        if (!participations.contains(participation)) {
-            throw new NotFoundException("Participation not found");
-        }
-        participations.remove(participation);
     }
 
     /**
@@ -268,7 +217,7 @@ public class Henchman {
         }
     }
 
-    // Valida que el teléfono no sea vacío
+    // Valida que el teléfono no esté en blanco
     private void checkPhone(String phone) {
         if (phone != null && phone.isBlank()) {
             throw new InvalidDataException("Phone can't be empty");

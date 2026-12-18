@@ -25,7 +25,7 @@ public class MainFrame extends JFrame {
     // Constructor
     // ===============================================================
     public MainFrame() {
-        super("Heist Manager");
+        super("Sistema de gestión criminal");
         $$$setupUI$$$();
         setContentPane(root);
 

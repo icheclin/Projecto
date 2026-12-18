@@ -43,8 +43,8 @@ public class HenchmanController {
      * @param role especialidad, en inglés o en castellano
      * @param age edad, o {@code null}
      * @param phone teléfono, o {@code null}
-     * @throws InvalidDataException si el nombre es nulo o está vacío, la edad es menor que 16, el teléfono está vacío,
-     * o el rol es nulo, vacío o no existe
+     * @throws InvalidDataException si el nombre es nulo o está vacío, la edad es menor que 16, el teléfono está
+     * vacío, o el rol es nulo, vacío o no existe
      * @throws AlreadyExistsException si ya existe un secuaz con ese nombre
      */
     public void hireHenchman(String name, String role, Integer age, String phone) {
@@ -79,10 +79,11 @@ public class HenchmanController {
      * Las líneas en blanco se ignoran. Si alguna línea es errónea, no se da de alta ningún secuaz.
      *
      * @param lines líneas del fichero
+     * @return el número de secuaces dados de alta
      * @throws InvalidDataException si {@code lines} es nula
      * @throws FileFormatException si alguna línea es errónea; indica el número de línea
      */
-    public void importHenchmen(List<String> lines) {
+    public int importHenchmen(List<String> lines) {
         if (lines == null) {
             throw new InvalidDataException("Lines can't be null");
         }
@@ -112,32 +113,22 @@ public class HenchmanController {
         for (Henchman henchman : imported.values()) {
             addHenchman(henchman);
         }
+        return imported.size();
     }
 
     /**
-     * Devuelve el saldo de un secuaz.
-     *
-     * @param name nombre
-     * @return el saldo
-     * @throws InvalidDataException si el nombre es nulo o está vacío
-     * @throws NotFoundException si no existe ningún secuaz con ese nombre
-     */
-    public double accountBalance(String name) {
-        return getHenchman(name).getBalance();
-    }
-
-    /**
-     * Devuelve la hoja de servicios de un secuaz: el número de veces que ha participado en un golpe.
+     * Devuelve la hoja de servicios de un secuaz: el número de misiones distintas en las que ha participado.
      * <p>
-     * Cuenta cada participación, así que si participa en varios intentos de la misma misión cuenta cada uno.
+     * Si ha participado en varios intentos de la misma misión, esa misión cuenta una sola vez. Los intentos fallidos
+     * también cuentan, porque el secuaz participó en ellos.
      *
      * @param name nombre del secuaz
-     * @return el número de participaciones
+     * @return el número de misiones distintas
      * @throws InvalidDataException si el nombre es nulo o está vacío
      * @throws NotFoundException si no existe ningún secuaz con ese nombre
      */
     public int serviceRecord(String name) {
-        return getHenchman(name).getParticipationCount();
+        return getHenchman(name).getMissionCount();
     }
 
     /**
@@ -196,20 +187,26 @@ public class HenchmanController {
     }
 
     /**
-     * Devuelve los n secuaces que han participado en más golpes.
+     * Devuelve los n secuaces que han participado en más misiones distintas. Incluye a los liquidados, porque las
+     * misiones en las que participaron siguen en el historial.
      *
      * @param n número de secuaces a devolver
-     * @return copia de la lista, de más a menos participaciones y, si empatan, por orden alfabético; vacía si no hay
+     * @return copia de la lista, de más a menos misiones y, si empatan, por orden alfabético; vacía si no hay
      * @throws InvalidDataException si {@code n} es negativo
      */
     public List<Henchman> topOperatives(int n) {
         if (n < 0) {
             throw new InvalidDataException("n must be non-negative");
         }
+        // Misiones de cada secuaz, calculadas una sola vez antes de ordenar
+        Map<Henchman, Integer> missionCounts = new HashMap<>();
+        for (Henchman henchman : henchmen.values()) {
+            missionCounts.put(henchman, henchman.getMissionCount());
+        }
         List<Henchman> sortedHenchmen = new ArrayList<>(henchmen.values());
-        sortedHenchmen.sort(Comparator.comparingInt(Henchman::getParticipationCount).reversed()
+        sortedHenchmen.sort(Comparator.<Henchman>comparingInt(missionCounts::get).reversed()
                 .thenComparing(Henchman::getName));
-        return sortedHenchmen.subList(0, Math.min(n, sortedHenchmen.size()));
+        return new ArrayList<>(sortedHenchmen.subList(0, Math.min(n, sortedHenchmen.size())));
     }
 
     /**

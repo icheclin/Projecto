@@ -2,6 +2,7 @@ package edu.upc.prop.cluster43_2.domain.model;
 
 import edu.upc.prop.cluster43_2.domain.exceptions.AlreadyExistsException;
 import edu.upc.prop.cluster43_2.domain.exceptions.InvalidDataException;
+import edu.upc.prop.cluster43_2.domain.exceptions.InvalidStateException;
 import edu.upc.prop.cluster43_2.domain.exceptions.NotFoundException;
 import org.junit.Before;
 import org.junit.Test;
@@ -74,8 +75,7 @@ public class GraphTest {
         try {
             g.addNode("A", "otro");
             fail("Expected AlreadyExistsException to be thrown");
-        }
-        catch (AlreadyExistsException e) {
+        } catch (AlreadyExistsException e) {
             assertEquals("a", g.get("A"));
         }
     }
@@ -102,8 +102,7 @@ public class GraphTest {
         try {
             g.addNode("A", null);
             fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
+        } catch (InvalidDataException e) {
             assertFalse(g.contains("A"));
         }
     }
@@ -203,8 +202,7 @@ public class GraphTest {
         try {
             g.addEdge("A", "B");
             fail("Expected NotFoundException to be thrown");
-        }
-        catch (NotFoundException e) {
+        } catch (NotFoundException e) {
             assertTrue(g.successors("A").isEmpty());
         }
     }
@@ -212,7 +210,7 @@ public class GraphTest {
     /**
      * Objetivo: lanzar una excepción al añadir una arista de un nodo a sí mismo.
      * Entrada: grafo con el nodo "A", g.addEdge("A", "A")
-     * Salida esperada: una excepción de tipo InvalidDataException y "A" sigue sin sucesores
+     * Salida esperada: una excepción de tipo InvalidStateException y "A" sigue sin sucesores
      * Clase: arista que crea un ciclo de un nodo (inválida), caja negra
      */
     @Test
@@ -221,9 +219,8 @@ public class GraphTest {
 
         try {
             g.addEdge("A", "A");
-            fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
+            fail("Expected InvalidStateException to be thrown");
+        } catch (InvalidStateException e) {
             assertTrue(g.successors("A").isEmpty());
         }
     }
@@ -231,7 +228,7 @@ public class GraphTest {
     /**
      * Objetivo: lanzar una excepción al añadir la arista inversa de una que ya existe.
      * Entrada: grafo con la arista A -> B, g.addEdge("B", "A")
-     * Salida esperada: una excepción de tipo InvalidDataException y "B" sigue sin sucesores
+     * Salida esperada: una excepción de tipo InvalidStateException y "B" sigue sin sucesores
      * Clase: arista que crea un ciclo directo (inválida), caja negra
      */
     @Test
@@ -241,9 +238,8 @@ public class GraphTest {
 
         try {
             g.addEdge("B", "A");
-            fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
+            fail("Expected InvalidStateException to be thrown");
+        } catch (InvalidStateException e) {
             assertTrue(g.successors("B").isEmpty());
         }
     }
@@ -251,7 +247,7 @@ public class GraphTest {
     /**
      * Objetivo: lanzar una excepción al añadir una arista que cierra un ciclo pasando por otro nodo.
      * Entrada: grafo con las aristas A -> B y B -> C, g.addEdge("C", "A")
-     * Salida esperada: una excepción de tipo InvalidDataException y "C" sigue sin sucesores
+     * Salida esperada: una excepción de tipo InvalidStateException y "C" sigue sin sucesores
      * Clase: arista que crea un ciclo indirecto (inválida), caja blanca (recorrido de reaches)
      */
     @Test
@@ -262,9 +258,8 @@ public class GraphTest {
 
         try {
             g.addEdge("C", "A");
-            fail("Expected InvalidDataException to be thrown");
-        }
-        catch (InvalidDataException e) {
+            fail("Expected InvalidStateException to be thrown");
+        } catch (InvalidStateException e) {
             assertTrue(g.successors("C").isEmpty());
         }
     }
@@ -338,58 +333,9 @@ public class GraphTest {
         try {
             g.removeNode("B");
             fail("Expected NotFoundException to be thrown");
-        }
-        catch (NotFoundException e) {
+        } catch (NotFoundException e) {
             assertEquals(List.of("A"), g.getKeys());
         }
-    }
-
-    /**
-     * Objetivo: eliminar una arista.
-     * Entrada: grafo con la arista A -> B, g.removeEdge("A", "B")
-     * Salida esperada: "A" no tiene sucesores y "B" no tiene predecesores, pero los dos nodos siguen existiendo
-     * Clase: arista existente (válida), caja negra
-     */
-    @Test
-    public void removeEdgeValidEdgeRemovesEdge() {
-        addNodes("A", "B");
-        g.addEdge("A", "B");
-
-        g.removeEdge("A", "B");
-
-        assertTrue(g.successors("A").isEmpty());
-        assertTrue(g.predecessors("B").isEmpty());
-        assertTrue(g.contains("A"));
-        assertTrue(g.contains("B"));
-    }
-
-    /**
-     * Objetivo: permitir la arista inversa después de eliminar la arista original.
-     * Entrada: grafo con la arista A -> B, g.removeEdge("A", "B") y después g.addEdge("B", "A")
-     * Salida esperada: no se lanza excepción y successors("B") devuelve [a]
-     * Clase: arista que antes creaba un ciclo y ahora no (válida), caja negra
-     */
-    @Test
-    public void removeEdgeAllowsReverseEdge() {
-        addNodes("A", "B");
-        g.addEdge("A", "B");
-
-        g.removeEdge("A", "B");
-        g.addEdge("B", "A");
-
-        assertEquals(List.of("a"), g.successors("B"));
-    }
-
-    /**
-     * Objetivo: lanzar una excepción al eliminar una arista que no existe.
-     * Entrada: grafo con los nodos "A" y "B" sin aristas, g.removeEdge("A", "B")
-     * Salida esperada: una excepción de tipo NotFoundException
-     * Clase: arista inexistente entre nodos existentes (inválida), caja negra
-     */
-    @Test(expected = NotFoundException.class)
-    public void removeEdgeNonexistentEdgeThrowsException() {
-        addNodes("A", "B");
-        g.removeEdge("A", "B");
     }
 
     /**
@@ -507,7 +453,7 @@ public class GraphTest {
     /**
      * Objetivo: comprobar que modificar la copia no afecta al grafo original.
      * Entrada: grafo con la arista A -> B, copy = g.copy(), se añade el nodo "C" y la arista B -> C a la copia
-     *          y se elimina la arista A -> B de la copia
+     *          y se elimina el nodo "A" de la copia
      * Salida esperada: el original sigue con los nodos A y B y la arista A -> B, y sin el nodo C
      * Clase: modificación de la copia, caja blanca (estructura independiente)
      */
@@ -519,7 +465,7 @@ public class GraphTest {
         Graph<String, String> copy = g.copy();
         copy.addNode("C", "c");
         copy.addEdge("B", "C");
-        copy.removeEdge("A", "B");
+        copy.removeNode("A");
 
         assertEquals(List.of("A", "B"), g.getKeys());
         assertEquals(List.of("b"), g.successors("A"));

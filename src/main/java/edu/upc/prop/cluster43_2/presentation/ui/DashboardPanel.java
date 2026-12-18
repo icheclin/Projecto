@@ -172,7 +172,7 @@ public class DashboardPanel {
 
     private String formatNumber(Number n) {
         if (n == null) return Constants.EMPTY_VALUE;
-        else return NumberFormat.getNumberInstance().format(n);
+        else return Constants.createNumberFormat().format(n);
     }
 
     private String formatPercent(Double rate) {

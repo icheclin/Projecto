@@ -18,14 +18,11 @@ public class HeistController {
     private final HenchmanController henchmanController;
     private Criterion criterion;
     private AssignerStrategy strategy;
-    //private static HeistController instance; //Singleton
 
-    //TODO Revisar estructuras de datos por si se pueden optimizar
     private final Map<String, Attempt> pendingAttempts;
     private final Map<String,String> assignedHenchman;
     private final List<Round> history;
-    //TODO Cachear los resultados de los algoritmos por si se piden de vuelta
-    //TODO Avisar de alguna manera
+
     /**
      * Crea un Controlador de golpes
      * @param mc Controlador de misiones
@@ -42,17 +39,6 @@ public class HeistController {
         setCriterion(-1);
         setStrategy(-1);
     }
-
-    //TODO Mantener el singleton?
-    /*
-    //Patrón Singleton
-    public static  HeistController getInstance(MissionController mc, HenchmanController hc, Random rng){
-        if (instance == null){
-            instance = new HeistController(mc,hc,rng);
-        }
-        return instance;
-    }
-    */
 
     /**
      * Define el criterio que usarán los algoritmos planHeists y proposeAutomatic
@@ -81,7 +67,6 @@ public class HeistController {
      */
     public Pair<Boolean, Double> assignManual(String mission, String henchman, String role){
         Pair<Boolean,Double> res = new Pair<>(false,0.0);
-        //TODO Que pasa si la mision no existe
         Mission m = missionController.getMission(mission);
         if (!m.isLaunchable(true)){
             throw new InvalidStateException("La mission "+m.getName()+" no es lanzable, por lo que no se le pueden asignar secuaces");
@@ -93,7 +78,6 @@ public class HeistController {
         Role r = Role.parse(role);
         if(!h.isSpecialistIn(r)){
             res.setKey(true);
-            //System.out.println("Aviso: El secuaz "+h.getName()+" esta siendo asignado al rol "+role+" que no es su especialidad");
         }
         Attempt a = pendingAttempts.get(m.getName());
         if (a == null){
@@ -143,6 +127,7 @@ public class HeistController {
      */
     public Pair<List<Attempt>,List<Mission>> proposeAutomatic(List<String> missions,List<String> henchmen){
         EnumMap<Role,LinkedList<Henchman>> henchmenByRole = new EnumMap<>(Role.class);
+        for(Role r: Role.values()) henchmenByRole.put(r,new LinkedList<>());
         List<Mission> missionList = new ArrayList<>();
 
         HashSet<String> seenH = new HashSet<>();
@@ -202,28 +187,20 @@ public class HeistController {
      */
     public Round launchPending(){
         LocalDateTime now = LocalDateTime.now();
+
         List<Attempt> attempts = new ArrayList<>();
-        for (String mis : pendingAttempts.keySet()){
-            Attempt a = pendingAttempts.get(mis);
-            if(a.isValid()){
-                if(a.resolve(rng, now)){
-                    missionController.updateDependents(mis);
-                }
-                attempts.add(a);
-            }else{
-                System.out.println("Aviso: La asignacion de la mission "+mis+" no es valida");
-            }
+        for (Attempt a : pendingAttempts.values()) {
+            if (a.isValid()) attempts.add(a);
         }
-        if (attempts.isEmpty()) {
+        if (attempts.isEmpty())
             throw new InvalidStateException("No hay ningún equipo completo que lanzar");
+        Round round = new Round(history.size() + 1, attempts, now);
+
+        for (Attempt a : attempts) {
+            if (a.resolve(rng, now))
+                missionController.updateDependents(a.getMission().getName());
         }
-        Round round = null;
-        try {
-            round = new Round(history.size() + 1, attempts, now);
-            history.add(round);
-        } catch (Exception ignored) {
-            System.out.println("Aviso: No se ha generado la ronda, la lista de intentos no era correcta");
-        }
+        history.add(round);
         discardPending();
         return round;
     }
@@ -262,6 +239,7 @@ public class HeistController {
     public void setStrategy(int s) {
         this.strategy = AssignerStrategy.getStrategy(s);
     }
+
     private PriorityCriterion getCriterionClass() {
         PriorityCriterion p;
          switch (criterion) {

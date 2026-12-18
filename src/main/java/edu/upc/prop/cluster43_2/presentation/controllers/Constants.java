@@ -49,7 +49,7 @@ public class Constants {
     public static final Map<String, String> STRATEGY_TEXT = Map.of(
             "BEST_STEP", "Mejor por paso",
             "SORTED", "Ordenar",
-            "DYNAMIC", "Dínamico");
+            "DYNAMIC", "Dinámico");
 
     // ============================ NUMBERS ============================
     /**

@@ -11,6 +11,8 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 import java.awt.*;
 import java.awt.event.KeyEvent;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -35,7 +37,7 @@ public class HenchmanDetailDialog extends JDialog {
     private JLabel ageLabel;
     private JLabel phoneLabel;
     private JLabel balanceLabel;
-    private JLabel participationsLabel;
+    private JLabel missionsLabel;
     private JLabel successFailuresLabel;
     private JLabel habitualAccompliceLabel;
     private JTabbedPane tablesTabbedPane;
@@ -51,9 +53,16 @@ public class HenchmanDetailDialog extends JDialog {
     // Texto del cómplice habitual cuando no ha compartido ninguna misión
     private static final String NO_ACCOMPLICE_TEXT = "Nadie";
 
+    // Máximo de cómplices empatados que se muestran en la etiqueta
+    private static final int MAX_SHOWN_ACCOMPLICES = 3;
+
+    // Ancho de la columna de fecha
+    private static final int DATE_COLUMN_WIDTH = 140;
+
     // Posición de cada columna en la tabla
-    private static final int ATTEMPT_COLUMN = 1;
-    private static final int PAYOUT_COLUMN = 4;
+    private static final int DATE_COLUMN = 0;
+    private static final int ATTEMPT_COLUMN = 2;
+    private static final int PAYOUT_COLUMN = 5;
 
     // Posición de cada pestaña
     private static final int PARTICIPATIONS_TAB = 0;
@@ -65,7 +74,7 @@ public class HenchmanDetailDialog extends JDialog {
 
     // Columnas de la tabla, no editables y con su tipo para ordenar
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new Object[]{"Misión", "Intento", "Rol jugado", "En su rol", "Pago", "Resultado"}, 0) {
+            new Object[]{"Fecha", "Misión", "Intento", "Rol jugado", "En su rol", "Pago", "Resultado"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -75,6 +84,7 @@ public class HenchmanDetailDialog extends JDialog {
         public Class<?> getColumnClass(int column) {
             return switch (column) {
                 case ATTEMPT_COLUMN -> Integer.class;
+                case DATE_COLUMN -> LocalDateTime.class;
                 case PAYOUT_COLUMN -> Double.class;
                 default -> String.class;
             };
@@ -160,6 +170,7 @@ public class HenchmanDetailDialog extends JDialog {
                 successes++;
             }
             tableModel.addRow(new Object[]{
+                    LocalDateTime.parse(participation.get("timestamp")),
                     participation.get("missionname"),
                     Integer.parseInt(participation.get("number")),
                     HenchmanPanel.roleText(participation.get("role")),
@@ -169,21 +180,21 @@ public class HenchmanDetailDialog extends JDialog {
             });
         }
         successFailuresLabel.setText(successes + " / " + (participations.size() - successes));
+        tablesTabbedPane.setTitleAt(PARTICIPATIONS_TAB, "Participaciones (" + participations.size() + ")");
     }
 
     /**
-     * Muestra la hoja de servicios del secuaz en los datos y en el título de la pestaña de participaciones.
+     * Muestra la hoja de servicios del secuaz en los datos.
      *
-     * @param serviceRecord número de participaciones, de {@code DomainController.getServiceRecord}
+     * @param serviceRecord número de misiones distintas, de {@code DomainController.getServiceRecord}
      */
     public void setServiceRecord(int serviceRecord) {
-        participationsLabel.setText(String.valueOf(serviceRecord));
-        tablesTabbedPane.setTitleAt(PARTICIPATIONS_TAB, "Participaciones (" + serviceRecord + ")");
+        missionsLabel.setText(String.valueOf(serviceRecord));
     }
 
     /**
-     * Rellena la pestaña Compañeros, pone el número de compañeros en su título y muestra el primero como cómplice
-     * habitual.
+     * Rellena la pestaña Compañeros, pone el número de compañeros en su título y muestra los cómplices
+     * habituales.
      *
      * @param accomplices compañeros con las claves {@code name} y {@code shared}, de más a menos misiones
      *                    compartidas; vacía si no ha coincidido con nadie
@@ -191,7 +202,7 @@ public class HenchmanDetailDialog extends JDialog {
     public void setAccomplices(List<Map<String, String>> accomplices) {
         accomplicesRanking.setEntries(accomplices);
         tablesTabbedPane.setTitleAt(ACCOMPLICES_TAB, "Compañeros (" + accomplices.size() + ")");
-        setHabitualAccomplice(accomplices.isEmpty() ? null : accomplices.getFirst());
+        setHabitualAccomplices(accomplices);
     }
 
     /**
@@ -218,23 +229,38 @@ public class HenchmanDetailDialog extends JDialog {
         tablesTabbedPane.addTab("Compañeros", accomplicesRanking.getRoot());
     }
 
-    // Muestra el primer compañero como cómplice habitual, o "Nadie" si no ha coincidido con nadie
-    private void setHabitualAccomplice(Map<String, String> accomplice) {
-        if (accomplice == null) {
+    // Muestra los compañeros con más misiones compartidas, o "Nadie"
+    private void setHabitualAccomplices(List<Map<String, String>> accomplices) {
+        if (accomplices.isEmpty()) {
             habitualAccompliceLabel.setText(NO_ACCOMPLICE_TEXT);
+            habitualAccompliceLabel.setToolTipText(null);
             return;
         }
-        int shared = Integer.parseInt(accomplice.get("shared"));
-        habitualAccompliceLabel.setText(accomplice.get("name") + " (" + shared + (shared == 1 ? " misión)" : " misiones)"));
+        String shared = accomplices.getFirst().get("shared");
+        List<String> names = new ArrayList<>();
+        for (Map<String, String> accomplice : accomplices) {
+            if (accomplice.get("shared").equals(shared)) {
+                names.add(accomplice.get("name"));
+            }
+        }
+        String missions = shared.equals("1") ? " misión)" : " misiones)";
+        String shown = String.join(", ", names.subList(0, Math.min(names.size(), MAX_SHOWN_ACCOMPLICES)));
+        if (names.size() > MAX_SHOWN_ACCOMPLICES) {
+            shown += " y " + (names.size() - MAX_SHOWN_ACCOMPLICES) + " más";
+        }
+        habitualAccompliceLabel.setText(shown + " (" + shared + missions);
+        habitualAccompliceLabel.setToolTipText(String.join(", ", names));
     }
 
-    // Asigna el modelo a la tabla y configura su aspecto, igual que la tabla de secuaces
+    // Asigna el modelo a la tabla y configura su aspecto
     private void initTable() {
         participationsTable.setModel(tableModel);
         participationsTable.setRowSorter(new TableRowSorter<>(tableModel));
         participationsTable.setFillsViewportHeight(true);
         participationsTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         participationsTable.getTableHeader().setReorderingAllowed(false);
+        participationsTable.getColumnModel().getColumn(DATE_COLUMN).setCellRenderer(Constants.createDateRenderer());
+        participationsTable.getColumnModel().getColumn(DATE_COLUMN).setPreferredWidth(DATE_COLUMN_WIDTH);
         participationsTable.getColumnModel().getColumn(PAYOUT_COLUMN).setCellRenderer(Constants.createNumberRenderer());
     }
 
@@ -311,11 +337,11 @@ public class HenchmanDetailDialog extends JDialog {
         ageLabel.setText("0");
         dataPanel.add(ageLabel, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JLabel label2 = new JLabel();
-        label2.setText("Participaciones");
+        label2.setText("Misiones");
         dataPanel.add(label2, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        participationsLabel = new JLabel();
-        participationsLabel.setText("0");
-        dataPanel.add(participationsLabel, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        missionsLabel = new JLabel();
+        missionsLabel.setText("0");
+        dataPanel.add(missionsLabel, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JLabel label3 = new JLabel();
         label3.setText("Teléfono");
         dataPanel.add(label3, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));

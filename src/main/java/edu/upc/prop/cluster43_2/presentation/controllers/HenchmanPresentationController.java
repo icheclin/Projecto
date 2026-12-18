@@ -25,7 +25,7 @@ public class HenchmanPresentationController {
     private final HenchmanPanel view;
 
     // ===============================================================
-    //                          Constructor
+    //  Constructor
     // ===============================================================
 
     /**
@@ -39,8 +39,10 @@ public class HenchmanPresentationController {
 
         view.setRoles(domainCtrl.getRoleNames());
         view.setOnImport(path -> {
-            importHenchmen(path);
+            int imported = importHenchmen(path);
             listHenchmen();
+            view.showMessage(imported == 0 ? "El fichero no tenía ningún secuaz."
+                    : imported == 1 ? "Se ha importado 1 secuaz." : "Se han importado " + imported + " secuaces.");
         });
         view.setOnLiquidate(name -> {
             liquidateHenchman(name);
@@ -51,7 +53,7 @@ public class HenchmanPresentationController {
     }
 
     // ===============================================================
-    //                         Casos de uso
+    //  Casos de uso
     // ===============================================================
 
     /**
@@ -83,19 +85,20 @@ public class HenchmanPresentationController {
     }
 
     /**
-     * Da de alta los secuaces de un fichero, uno por línea.
+     * Da de alta los secuaces de un fichero, uno por línea. Si alguna línea es errónea, no se da de alta ninguno.
      *
      * @param file ruta del fichero
+     * @return el número de secuaces importados
      * @throws UncheckedIOException si no se puede leer el fichero
      */
-    public void importHenchmen(Path file) {
+    public int importHenchmen(Path file) {
         List<String> lines;
         try {
             lines = Files.readAllLines(file);
         } catch (IOException e) {
             throw new UncheckedIOException("No se ha podido leer el fichero " + file.getFileName(), e);
         }
-        domainCtrl.importHenchmen(lines);
+        return domainCtrl.importHenchmen(lines);
     }
 
     /**
@@ -132,7 +135,7 @@ public class HenchmanPresentationController {
     }
 
     // ===============================================================
-    //                            Getters
+    //  Getters
     // ===============================================================
 
     /**

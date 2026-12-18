@@ -2,6 +2,7 @@ package edu.upc.prop.cluster43_2.domain.model;
 
 import edu.upc.prop.cluster43_2.domain.exceptions.AlreadyExistsException;
 import edu.upc.prop.cluster43_2.domain.exceptions.InvalidDataException;
+import edu.upc.prop.cluster43_2.domain.exceptions.InvalidStateException;
 import edu.upc.prop.cluster43_2.domain.exceptions.NotFoundException;
 
 import java.util.*;
@@ -84,7 +85,7 @@ public class Graph<K extends Comparable<K>, V> {
     /**
      * Añade un nodo sin aristas.
      *
-     * @param key   clave del nodo
+     * @param key clave del nodo
      * @param value valor del nodo
      * @throws InvalidDataException si la clave o el valor son nulos
      * @throws AlreadyExistsException si ya existe un nodo con esa clave
@@ -106,15 +107,17 @@ public class Graph<K extends Comparable<K>, V> {
      *
      * @param fromKey clave del nodo origen
      * @param toKey clave del nodo destino
-     * @throws InvalidDataException si alguna clave es nula o si la arista crearía un ciclo
+     * @throws InvalidDataException si alguna clave es nula
      * @throws NotFoundException si algún nodo no existe
+     * @throws InvalidStateException si la arista crearía un ciclo
      */
     public void addEdge(K fromKey, K toKey) {
         Node<V> fromNode = getNode(fromKey);
         Node<V> toNode = getNode(toKey);
 
         if (reaches(toNode, fromNode)) {
-            throw new InvalidDataException("Adding the edge from " + fromKey + " to " + toKey + " would create a cycle");
+            throw new InvalidStateException(
+                    "Adding the edge from " + fromKey + " to " + toKey + " would create a cycle");
         }
 
         fromNode.succ.add(toNode);
@@ -138,26 +141,6 @@ public class Graph<K extends Comparable<K>, V> {
         for (Node<V> succNode : node.succ) {
             succNode.pred.remove(node);
         }
-    }
-
-    /**
-     * Elimina la arista {@code fromKey -> toKey}.
-     *
-     * @param fromKey clave del nodo origen
-     * @param toKey   clave del nodo destino
-     * @throws InvalidDataException si alguna clave es nula
-     * @throws NotFoundException si algún nodo o la arista no existen
-     */
-    public void removeEdge(K fromKey, K toKey) {
-        Node<V> fromNode = getNode(fromKey);
-        Node<V> toNode = getNode(toKey);
-
-        if (!fromNode.succ.contains(toNode)) {
-            throw new NotFoundException("Edge from " + fromKey + " to " + toKey + " does not exist");
-        }
-
-        fromNode.succ.remove(toNode);
-        toNode.pred.remove(fromNode);
     }
 
     /**
@@ -188,7 +171,7 @@ public class Graph<K extends Comparable<K>, V> {
      * Devuelve todos los predecesores de un nodo, directos e indirectos, sin repetidos. Coste O(V + E).
      *
      * @param key clave del nodo
-     * @return valores de los ancestros, en orden recorrido; vacía si no tiene
+     * @return valores de los ancestros, en el orden en que se recorren; vacía si no tiene
      * @throws InvalidDataException si la clave es nula
      * @throws NotFoundException si el nodo no existe
      */
@@ -266,11 +249,11 @@ public class Graph<K extends Comparable<K>, V> {
 
     // Indica si hay un camino de fromNode a toNode (también si son el mismo nodo)
     private boolean reaches(Node<V> fromNode, Node<V> toNode) {
-        Set<Node<V>> visited = new LinkedHashSet<>();
+        Set<Node<V>> visited = new HashSet<>();
         return reaches(fromNode, toNode, visited);
     }
 
-    // Recursión DFS para determinar si hay un camino de fromNode a toNode, visitando solo nodos no visitados
+    // DFS recursivo de reaches; visited evita pasar dos veces por el mismo nodo
     private boolean reaches(Node<V> fromNode, Node<V> toNode, Set<Node<V>> visited) {
         // Caso base: si fromNode es igual a toNode, se ha encontrado un camino
         if (fromNode == toNode) {

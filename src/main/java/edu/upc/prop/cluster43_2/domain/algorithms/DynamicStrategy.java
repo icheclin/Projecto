@@ -12,7 +12,7 @@ import java.util.*;
  * */
 public class DynamicStrategy implements AutoAssignerStrategy{
     //Máximo de casillas de la tabla, si se supera no se ejecuta.
-    public static final long MAX_CELLS = 4_000_000L;
+    public static final long MAX_CELLS = 20_000_000L;
     @Override
     public List<Mission> select(List<Mission> missions, int henchmenLeft, Map<Role, Integer> available, PriorityCriterion c) {
         if (missions.isEmpty() || henchmenLeft <= 0) return new ArrayList<>();
@@ -24,17 +24,16 @@ public class DynamicStrategy implements AutoAssignerStrategy{
         for (Mission m : missions) {
             totalPeople += m.getHenchmanCount();
             for (Map.Entry<Role, Integer> e : m.getRequiredRoles().entrySet())
-                //TODO Cambiar el merge por algo mas entendible
-                demand.merge(e.getKey(),e.getValue(),Integer::sum);
+                demand.put(e.getKey(),demand.getOrDefault(e.getKey(),0)+e.getValue());
         }
 
         List<Role> roles = new ArrayList<>(demand.keySet());
         int R = roles.size();
 
         //El vector lim representa la cantidad de especialistas máximos que puedo asignar, que es el minimo entre el total que piden las misiones y los que tengo
-        int[] lim = new int[R];
+        int[] role_lim = new int[R];
         for (int k = 0; k < R; k++)
-            lim[k] = Math.min(available.getOrDefault(roles.get(k), 0), demand.get(roles.get(k)));
+            role_lim[k] = Math.min(available.getOrDefault(roles.get(k), 0), demand.get(roles.get(k)));
 
         //maxN es el maximo de secuaces que podre asignar
         int maxN = (int) Math.min(henchmenLeft, totalPeople);
@@ -42,23 +41,22 @@ public class DynamicStrategy implements AutoAssignerStrategy{
         // Calculo el tamaño de la tabla y salta un error en caso de que sea muy grande
         long cells = (M + 1L) * (maxN + 1L);
 
-        for (int k = 0; k < R && cells <= MAX_CELLS; k++) cells *= (lim[k] + 1L);
+        for (int k = 0; k < R && cells <= MAX_CELLS; k++) cells *= (role_lim[k] + 1L);
         if (cells > MAX_CELLS)
             throw new InvalidDataException("Demasiadas misiones o secuaces para el algoritmo dinámico (más de " + MAX_CELLS + " casillas). Selecciona menos misiones y/o secuaces o escoge otro algoritmo.");
 
         //Ordeno las misiones por valor que proporciona cada especialista
-        //TODO Comprobar si necesito una nueva lista ordenada o puedo ordenar la lista misiones, ya que lo que recibo es una copia
         List<Mission> order = sortByValuePerSpecialist(missions, c);
 
         //Calculo y almaceno en un vector los valores que proporciona cada especialista de cada mision
-        double[] w = new double[M];
-        for (int i = 0; i < M; i++) w[i] = valuePerSpecialist(order.get(i), c);
+        double[] spec_values = new double[M];
+        for (int i = 0; i < M; i++) spec_values[i] = valuePerSpecialist(order.get(i), c);
 
         //size representa cuantos valores en cantidad puede tomar la cantidad de personas a asignar 0..maximo a asignar
         //es un vector porque la posicion 0 es para gente en general y las siguientes posiciones es lo mismo pero para los roles
         int[] size = new int[R + 1];
         size[0] = maxN + 1;
-        for (int k = 0; k < R; k++) size[k + 1] = lim[k] + 1;
+        for (int k = 0; k < R; k++) size[k + 1] = role_lim[k] + 1;
         //este vector representa cuanto pesa cada valor de la columna como en acceso aleatorio en matrices o cuando calculas un valor en binario
         //si la columna representa x gente y conductores z hackers (x,y,z) ir al valor (1,1,1) será 1*stride[gente]+1*stride[conductores]+1*stride[hacker]
         //es decir en vez de hacer una tabla de 7 dimensiones (misiones,gente + los 5 roles) lo reducimos a 2 dimensiones pero tratamos gente + roles como lo hariamos en AC con acceso aleatorio
@@ -81,7 +79,7 @@ public class DynamicStrategy implements AutoAssignerStrategy{
         //Habiendo valorado 0 misiones y 0 secuaces
         value[0][0] = 0;
         //el vector s almacena cuantos especialistas hemos usado
-        int[] s = new int[R];
+        int[] specs = new int[R];
         //Iteramos valorando cada vez una mision más desde la primera a la última 1..M
         for (int i = 1; i <= M; i++) {
             Mission m = order.get(i - 1);
@@ -99,24 +97,24 @@ public class DynamicStrategy implements AutoAssignerStrategy{
                 if (value[i - 1][col] < 0) continue;
                 //Decodifico en que columna estoy, es decir, para haber obtenido una ganancia, cuanta gente+roles ya he usado
                 int rest = col;
-                int p = rest / stride[0];
+                int people = rest / stride[0];
                 rest %= stride[0];
                 for (int k = 0; k < R; k++) {
-                    s[k] = rest / stride[k + 1];
+                    specs[k] = rest / stride[k + 1];
                     rest %= stride[k + 1];
                 }
                 //el stride inicial de la nueva columna será la suma de la gente anterior + la de está mision
-                int newCol = (p + n) * stride[0];
+                int newCol = (people + n) * stride[0];
                 double gain = 0;
                 //Itero por cada rol
                 for (int k = 0; k < R; k++) {
                     //Valoro maximo cuantos especialistas necesito/podré colocar si no es necesario = 0,
                     // si lo necesito sera min entre los que necesito y los que tengo disponibles
-                    int put = Math.min(m.getRequiredRoles().getOrDefault(roles.get(k), 0), lim[k] - s[k]);
+                    int put = Math.min(m.getRequiredRoles().getOrDefault(roles.get(k), 0), role_lim[k] - specs[k]);
                     //el valor esperado que ganare será numero de especialistas * valor por especialista
-                    gain += put * w[i - 1];
+                    gain += put * spec_values[i - 1];
                     //añado stride segun rol a la nueva columna si mientras asigno
-                    newCol += (s[k] + put) * stride[k + 1];
+                    newCol += (specs[k] + put) * stride[k + 1];
                 }
                 //el valor si cojo la mision seria el valor de la fila anterior + la ganancia
                 double cand = value[i - 1][col] + gain;
@@ -153,10 +151,8 @@ public class DynamicStrategy implements AutoAssignerStrategy{
 
     private List<Mission> sortByValuePerSpecialist(List<Mission> missions, PriorityCriterion c){
         List<Mission> order = new ArrayList<>(missions);
-        //TODO Separar esto para que sea mas entendible
         order.sort((a, b) -> {
             int cmp = Double.compare(valuePerSpecialist(b,c), valuePerSpecialist(a,c));
-            //TODO Asegurarse que el compare es correcto y no necesita reverse
             return cmp != 0 ? cmp : c.compare(b, a);
         });
         return order;
