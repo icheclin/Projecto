@@ -141,21 +141,12 @@ public class DomainController {
         hc.unassignManual(mission,henchman);
     }
 
-    public List<String> proposeAutomatic(List<String> missions, List<String> henchmen){
-        //HeistController xHc = new HeistController(this.hc);
-        List<Attempt> la;
-        try {
-            la = hc.proposeAutomatic(missions,henchmen);
-        } catch (Exception e){
-            //this.hc.copyValues(xHc);
-            throw e;
-        }
-        int size = la.size();
-        List<String> list =new ArrayList<>(size);
-        for (int i = 0; i < size; i++) {
-            list.add(i,la.get(i).toString());
-        }
-        return list;
+    public List<Map<String,String>> proposeAutomatic(List<String> missions, List<String> henchmen){
+        Pair<List<Attempt>, List<Mission>> res = hc.proposeAutomatic(missions, henchmen);
+        List<Map<String,String>> unstaffed = new ArrayList<>();
+        for (Mission m : res.getValue())
+            unstaffed.add(mc.getMissionInfo(m.getName()));
+        return unstaffed;
     }
 
     public void discardPending() {

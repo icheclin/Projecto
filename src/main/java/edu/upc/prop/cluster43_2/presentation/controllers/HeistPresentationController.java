@@ -37,8 +37,8 @@ public class HeistPresentationController {
     public void setCriterion(int index) {
         domainCtrl.setCriterion(index);
     }
-    public void proposeAutomatic(List<String> missions, List<String> henchmen) {
-        domainCtrl.proposeAutomatic(missions, henchmen);
+    public List<Map<String,String>> proposeAutomatic(List<String> missions, List<String> henchmen) {
+        return domainCtrl.proposeAutomatic(missions, henchmen);
     }
     public Integer launchPending() {
         return domainCtrl.launchPending();

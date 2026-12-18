@@ -239,8 +239,9 @@ public class HeistPanel {
         if (!d.isAccepted()) return;
         ctrl.setStrategy(d.getSelectedStrategy());
         List<String> elegidas = d.getSelectedMissions();
+        List<Map<String,String>> sinEquipo = new ArrayList<>();
         try {
-            ctrl.proposeAutomatic(elegidas, d.getSelectedHenchmen());
+            sinEquipo = ctrl.proposeAutomatic(elegidas, d.getSelectedHenchmen());
         } catch (RuntimeException ex) {
             JOptionPane.showMessageDialog(root, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
             reloadKeepingSelection();
@@ -248,13 +249,21 @@ public class HeistPanel {
         }
         reloadKeepingSelection();
 
-        List<String> sinEquipo = new ArrayList<>();
-        for (String m : elegidas) {
-            if (ctrl.getAssignments(m).isEmpty()) sinEquipo.add(m);
+        if (!sinEquipo.isEmpty()) showUnstaffed(sinEquipo);
+    }
+
+    private void showUnstaffed(List<Map<String, String>> missions) {
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"Misión", "Botín", "Fallo %"}, 0) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
+        NumberFormat nf = Constants.createNumberFormat();
+        for (Map<String, String> m : missions) {
+            model.addRow(new Object[]{m.get("name"), nf.format(Double.parseDouble(m.get("loot"))), m.get("failureProb")});
         }
-        if (!sinEquipo.isEmpty()) {
-            JOptionPane.showMessageDialog(root, "Personal insuficiente para: " + String.join(", ", sinEquipo), "Aviso", JOptionPane.WARNING_MESSAGE);
-        }
+        JTable table = new JTable(model);
+        JScrollPane scroll = new JScrollPane(table);
+        JOptionPane.showMessageDialog(root, new Object[]{"No se han asignado " + missions.size() + " misiones:", scroll}, "Aviso", JOptionPane.WARNING_MESSAGE);
     }
 
     public void launchPending() {

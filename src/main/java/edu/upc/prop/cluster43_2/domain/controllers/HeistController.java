@@ -141,48 +141,43 @@ public class HeistController {
      * @param henchmen Lista de secuaces a asignar
      * @return Lista de intentos generados para lanzar
      */
-    public List<Attempt> proposeAutomatic(List<String> missions,List<String> henchmen){
+    public Pair<List<Attempt>,List<Mission>> proposeAutomatic(List<String> missions,List<String> henchmen){
         EnumMap<Role,LinkedList<Henchman>> henchmenByRole = new EnumMap<>(Role.class);
         List<Mission> missionList = new ArrayList<>();
-        int henchmenFound = 0;
-        int missionsFound = 0;
+
+        HashSet<String> seenH = new HashSet<>();
+        for (String name : henchmen) {
+            Henchman h = henchmanController.getHenchman(name);
+            if (h.isLiquidated() || !seenH.add(name))
+                throw new InvalidStateException("El secuaz " + name + " no está activo o está repetido");
+            henchmenByRole.get(h.getSpecialty()).addLast(h);
+        }
+        int henchmenFound = henchmen.size();
+
+        HashSet<String> seenM = new HashSet<>();
+        for (String name : missions) {
+            Mission m = missionController.getMission(name);
+            if (!m.isLaunchable(true) || !seenM.add(name))
+                throw new InvalidStateException("La misión " + name + " no es lanzable o está repetida");
+            missionList.add(m);
+        }
+
+        AutoAssigner a = new AutoAssigner(missionList, henchmenFound, henchmenByRole);
+        a.run(strategy, getCriterionClass());
+
         for (String henchman : henchmen) {
             String assignedMission = assignedHenchman.get(henchman);
             if (assignedMission != null)
                 unassignManual(assignedMission, henchman);
         }
         for(String mission: missions){
-            Attempt a = pendingAttempts.get(mission);
-            if(a!=null){
-                for (Henchman h: a.getParticipants()){
+            Attempt att = pendingAttempts.get(mission);
+            if(att!=null){
+                for (Henchman h: att.getParticipants()){
                     unassignManual(mission, h.getName());
                 }
             }
         }
-        //TODO Mejorar este calculo
-        for (Role r: Role.values()){
-            henchmenByRole.put(r,new LinkedList<>());
-            for(Henchman h :henchmanController.getActiveHenchmen(r)){
-                if(henchmen.contains(h.getName())) {
-                    henchmenByRole.get(r).addLast(h);
-                    henchmenFound++;
-                }
-            }
-        }
-        if (henchmenFound!=henchmen.size())
-            throw new InvalidStateException("La cantidad de secuaces a asignar y la cantidad de secuaces activos no coincide");
-
-        for (Mission m: missionController.getLaunchable(true)){
-            if(missions.contains(m.getName())){
-                missionList.add(m);
-                missionsFound++;
-            }
-        }
-        if (missionsFound!=missions.size())
-            throw new InvalidStateException("La cantidad de misiones a asignar y la cantidad de misiones lanzables no coincide");
-
-        AutoAssigner a = new AutoAssigner(missionList, henchmenFound, henchmenByRole);
-        a.run(strategy, getCriterionClass());
 
         for (Attempt att: a.getAutoAttempts()){
             String mission = att.getMission().getName();
@@ -190,11 +185,7 @@ public class HeistController {
             for (Henchman h: att.getParticipants())
                 assignedHenchman.put(h.getName(),mission);
         }
-        if(!a.getUnstaffed().isEmpty()){
-            System.out.println("Aviso: No todas las misiones indicadas han sido asignadas");
-
-        }
-        return a.getAutoAttempts();
+        return new Pair<>(a.getAutoAttempts(), a.getUnstaffed());
     }
 
     /**
