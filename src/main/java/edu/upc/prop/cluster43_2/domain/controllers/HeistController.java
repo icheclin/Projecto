@@ -9,6 +9,8 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
+ * Controlador de golpes: asignaciones manuales y automaticas, lanzamiento de rondas,
+ * planificacion e historial de rondas
  * @author Ángel Espinosa Corrales
  *
  * */
@@ -206,7 +208,8 @@ public class HeistController {
     }
 
     /**
-     * @return Devuelve una lista de strings donde cada posicion de la lista es un equipo
+     * Devuelve los intentos pendientes de lanzar
+     * @return Devuelve una lista con los intentos pendientes, uno por mision
      */
     public List<Attempt> getPendingTeams(){
         return pendingAttempts.values().stream().toList();
@@ -230,12 +233,22 @@ public class HeistController {
         return history;
     }
 
+    /**
+     * Devuelve una ronda del historial
+     * @param number Numero de ronda, empezando por 1
+     * @return Devuelve la ronda
+     * @throws NotFoundException Si no existe la ronda
+     */
     public Round getRound(int number) {
         if (number < 1 || number > history.size())
             throw new NotFoundException("No existe la ronda " + number);
         return history.get(number - 1);
     }
 
+    /**
+     * Cambia el algoritmo de asignacion automatica
+     * @param s Indice del algoritmo en AssignerStrategy, si no es valido se usa BEST_STEP
+     */
     public void setStrategy(int s) {
         this.strategy = AssignerStrategy.getStrategy(s);
     }

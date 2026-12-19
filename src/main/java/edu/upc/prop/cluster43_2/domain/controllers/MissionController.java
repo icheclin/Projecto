@@ -17,6 +17,9 @@ import java.util.*;
  * @author Patricio André Rojas Condori
  */
 public class MissionController {
+    /**
+     * Grafo con todas las misiones, la clave es el nombre y las aristas van de prerrequisito a mision.
+     */
     private final Graph<String,Mission> graph = new Graph<>();
 
     /**
@@ -321,6 +324,7 @@ public class MissionController {
 
     /**
      * Archivar mission (un tipo de soft delete)
+     * Sin uso: archivar misiones (opcional) no esta conectado a la interfaz.
      *
      * @param name nombre de la mision a archivar
      *
@@ -426,6 +430,7 @@ public class MissionController {
 
     /**
      * Lista de attempts pero con el filtro de status.
+     * Sin uso actualmente.
      *
      * @param status valor por el que filtrar los attempts.
      * @return Lista con todos los attempts con estado status.
@@ -460,6 +465,18 @@ public class MissionController {
         } catch (IllegalArgumentException e) {
             throw new NotFoundException("There is no mission with name " + name);
         }
+    }
+
+    /**
+     * Devuelve los prerrequisitos directos de una mision.
+     *
+     * @param name nombre de la mision
+     * @return misiones que son prerrequisito directo, vacia si no tiene
+     * @throws InvalidDataException si name es null
+     * @throws NotFoundException si no existe ninguna mision con ese nombre
+     */
+    public List<Mission> directPrerequisites(String name) {
+        return graph.predecessors(this.getMission(name).getName());
     }
 
     /**
@@ -622,6 +639,7 @@ public class MissionController {
     /**
      * Calcula el impacto de una mision: su botin mas el botin de todas las misiones
      * que desbloquea, directa o indirectamente. Cada mision sola se cuenta una vez.
+     * Sin uso actualmente.
      *
      * @param name nombre de la mision de la que se quiere calcular el impacto
      * @return impacto de la mision
@@ -646,6 +664,9 @@ public class MissionController {
         }
     }
 
+    /**
+     * Recorre las misiones que desbloquea name (DFS con stack) y suma su loot sin contar las archivadas.
+     */
     private double computeImpact(String name) {
         Set<String> visited = new HashSet<>();
         Deque<Mission> St = new ArrayDeque<>();

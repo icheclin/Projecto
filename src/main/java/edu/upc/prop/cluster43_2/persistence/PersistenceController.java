@@ -26,8 +26,10 @@ import java.util.Map;
  * @author Patricio André Rojas Condori
  */
 public class PersistenceController {
+    // carpeta donde se guardan los ficheros
     private static final Path DIRECTORY = Path.of("data", "persistence");
 
+    // lectura y escritura de ficheros y conversion de cada parte a JSON
     private final JsonFileManager files = new JsonFileManager();
     private final HenchmanPersistence henchmen = new HenchmanPersistence();
     private final MissionPersistence missions = new MissionPersistence();
@@ -74,6 +76,9 @@ public class PersistenceController {
                 rounds.fromJson(files.read(roundsFile), roundsFile, files.read(attemptsFile), attemptsFile));
     }
 
+    /**
+     * Ruta del fichero dentro de la carpeta de guardado.
+     */
     private static Path file(String name) {
         return DIRECTORY.resolve(name);
     }

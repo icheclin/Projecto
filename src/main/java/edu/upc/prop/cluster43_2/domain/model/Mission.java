@@ -21,8 +21,14 @@ public class Mission {
     private double impact;
     private final List<Attempt> attempts;
 
+    /**
+     * Parte minima del botin que se queda el Don.
+     */
     public static final double DON_MIN_SHARE = 0.20;
 
+    /**
+     * parte maxima del botin que se puede repartir entre el equipo
+     */
     private static final BigDecimal MAX_HENCHMAN_SHARE = BigDecimal.ONE.subtract(BigDecimal.valueOf(DON_MIN_SHARE));
 
     // ===================================================
@@ -248,24 +254,36 @@ public class Mission {
     // METODOS AUXILIARES / PRIVADOS
     // ===================================================
 
+    /**
+     * Lanza excepcion si la mision esta COMPLETED, una mision completada no se puede modificar.
+     */
     private void ensureNotCompleted() {
         if (this.status == MissionStatus.COMPLETED) {
             throw new InvalidStateException("Completed mission cannot be modified");
         }
     }
 
+    /**
+     * Comprueba que el nombre no es null ni vacio.
+     */
     private void validateName(String name) {
         if (name == null || name.isBlank()) {
             throw new InvalidDataException("Mission name can't be empty");
         }
     }
 
+    /**
+     * Comprueba que la probabilidad esta dentro de [0.0, 1.0].
+     */
     private void validateErrorProbability(double p) {
         if (p < 0.0 || 1.0 < p) {
             throw new InvalidDataException("The probability has to be a value between [0.0, 1.0]");
         }
     }
 
+    /**
+     * Comprueba que los roles son validos, que hay un conductor y que al Don le queda como minimo DON_MIN_SHARE.
+     */
     private void validateRequiredRoles(
             Map<Role, Integer> requiredRoles
     ) {
@@ -289,12 +307,18 @@ public class Mission {
         }
     }
 
+    /**
+     * Comprueba que el botin no es negativo.
+     */
     private void validateLoot(double loot) {
         if (loot < 0.0) {
             throw new InvalidDataException("Loot has to be greater than or equal to 0.0");
         }
     }
 
+    /**
+     * Comprueba que el estado inicial es AVAILABLE o BLOCKED.
+     */
     private void validateInitialStatus(MissionStatus status) {
         if (status != MissionStatus.AVAILABLE && status != MissionStatus.BLOCKED) {
             throw new InvalidDataException("Initial status must be AVAILABLE or BLOCKED");
@@ -319,24 +343,39 @@ public class Mission {
     // GETTERS / SETTERS
     // ===================================================
 
+    /**
+     * @return nombre de la mision
+     */
     public String getName() {
         return this.name;
     }
 
+    /**
+     * @return botin de la mision
+     */
     public double getLoot() {
         return this.loot;
     }
 
+    /**
+     * @return impacto de la mision (su botin mas el de las misiones que desbloquea)
+     */
     public double getImpact() {
         return this.impact;
     }
 
+    /**
+     * Guarda el impacto ya calculado por MissionController.
+     *
+     * @param impact nuevo impacto
+     */
     public void setImpact(double impact) {
         this.impact = impact;
     }
 
     /**
      * Cambia el botin de la mision.
+     * Sin uso: modificar misiones no esta implementado.
      *
      * @param loot nuevo botin, mayor o igual que 0.0
      * @throws InvalidStateException si la mision esta COMPLETED
@@ -348,12 +387,16 @@ public class Mission {
         this.loot = loot;
     }
 
+    /**
+     * @return probabilidad de fallo, dentro del rango [0.0, 1.0]
+     */
     public double getFailureProb() {
         return this.failureProb;
     }
 
     /**
      * Cambia la probabilidad de fallo de la mision.
+     * Sin uso: modificar misiones no esta implementado.
      *
      * @param p nueva probabilidad, dentro del rango [0.0, 1.0]
      * @throws InvalidStateException si la mision esta COMPLETED
@@ -365,20 +408,30 @@ public class Mission {
         this.failureProb = p;
     }
 
+    /**
+     * @return true si la mision esta archivada
+     */
     public boolean isArchived() {
         return this.archived;
     }
 
+    /**
+     * @return estado actual de la mision
+     */
     public MissionStatus getStatus() {
         return this.status;
     }
 
+    /**
+     * @return cantidad de secuaces necesarios por rol
+     */
     public Map<Role, Integer> getRequiredRoles() {
         return this.requiredRoles;
     }
 
     /**
      * Cambia el equipo necesario para la mision.
+     * Sin uso: modificar misiones no esta implementado.
      *
      * @param requiredRoles cantidad de secuaces necesarios por rol; como minimo un DRIVER y el reparto
      *                      del equipo no puede dejar menos de {@link #DON_MIN_SHARE} para el Don

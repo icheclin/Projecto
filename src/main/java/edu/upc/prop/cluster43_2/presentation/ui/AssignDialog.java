@@ -13,19 +13,31 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * Dialogo para asignar manualmente un secuaz a un rol de la mision
  * @author Ángel Espinosa Corrales
  *
  *
  */
 public class AssignDialog extends JDialog {
+    /** Panel principal del dialogo */
     private JPanel contentPane;
+    /** Boton para aceptar */
     private JButton buttonOK;
+    /** Boton para cancelar */
     private JButton buttonCancel;
+    /** Selector de secuaz */
     private JComboBox<String> henchmenCombo;
+    /** Selector de rol */
     private JComboBox<String> roleCombo;
+    /** Nombres de los secuaces en el orden del selector */
     private final List<String> henchmenNames = new ArrayList<>();
+    /** Indica si se ha aceptado el dialogo */
     private boolean accepted = false;
 
+    /**
+     * Crea el dialogo modal
+     * @param owner Ventana sobre la que se abre
+     */
     public AssignDialog(Window owner) {
         super(owner, "Asignar secuaz", ModalityType.APPLICATION_MODAL);
         setContentPane(contentPane);
@@ -59,20 +71,34 @@ public class AssignDialog extends JDialog {
         }, KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
     }
 
+    /**
+     * Acepta si hay secuaz y rol elegidos y cierra el dialogo
+     */
     private void onOK() {
         accepted = henchmenCombo.getSelectedIndex() >= 0 && roleCombo.getSelectedIndex() >= 0;
         dispose();
     }
 
+    /**
+     * Cierra el dialogo sin aceptar
+     */
     private void onCancel() {
         accepted = false;
         dispose();
     }
 
+    /**
+     * Pone los roles que se pueden elegir
+     * @param roles Texto de los roles
+     */
     public void setRoles(List<String> roles) {
         roleCombo.setModel(new DefaultComboBoxModel<>(roles.toArray(new String[0])));
     }
 
+    /**
+     * Pone los secuaces que se pueden elegir, con su especialidad
+     * @param henchmen Informacion de los secuaces
+     */
     public void setHenchmen(List<Map<String, String>> henchmen) {
         henchmenNames.clear();
         DefaultComboBoxModel<String> model = new DefaultComboBoxModel<>();
@@ -83,20 +109,32 @@ public class AssignDialog extends JDialog {
         henchmenCombo.setModel(model);
     }
 
+    /**
+     * Abre el dialogo centrado, se queda bloqueado hasta que se cierra
+     */
     public void open() {
         pack();
         setLocationRelativeTo(getOwner());
         setVisible(true);   // al ser modal, se queda aquí hasta que se cierra
     }
 
+    /**
+     * @return Devuelve true si el usuario ha aceptado
+     */
     public boolean isAccepted() {
         return accepted;
     }
 
+    /**
+     * @return Devuelve el nombre del secuaz elegido
+     */
     public String getHenchman() {
         return henchmenNames.get(henchmenCombo.getSelectedIndex());
     }
 
+    /**
+     * @return Devuelve el rol elegido
+     */
     public String getRole() {
         return (String) roleCombo.getSelectedItem();
     }

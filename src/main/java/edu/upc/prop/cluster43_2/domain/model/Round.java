@@ -5,7 +5,8 @@ import edu.upc.prop.cluster43_2.domain.exceptions.InvalidDataException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-/*
+/**
+ * Ronda de golpes: los intentos que se han lanzado a la vez, con su numero y fecha
  * @author Ángel Espinosa Corrales
  *
  * */
@@ -37,6 +38,13 @@ public class Round {
         this.attempts = new ArrayList<>(attempts);
         this.timeStamp = LocalDateTime.now();
     }
+    /**
+     * Crea una ronda con una fecha concreta, se usa al lanzar y al cargar los datos guardados
+     * @param number Numero de ronda
+     * @param attempts Lista de intentos
+     * @param timeStamp Fecha y hora de la ronda
+     * @throws InvalidDataException Si la lista es null, esta vacia o tiene algun intento null, o si timeStamp es null
+     */
     public Round(int number, List<Attempt> attempts, LocalDateTime timeStamp) {
         if (attempts == null) throw new InvalidDataException("La lista de intentos pasada es null");
         if (attempts.isEmpty()) throw new InvalidDataException("La lista de intentos no contiene intentos");
@@ -48,6 +56,11 @@ public class Round {
         this.attempts = new ArrayList<>(attempts);
         this.timeStamp = timeStamp;
     }
+    /**
+     * Crea una copia de la ronda con su propia lista de intentos
+     * Sin uso actualmente
+     * @param r Ronda a copiar
+     */
     public Round(Round r) {
         this.number = r.number;
         this.timeStamp = r.timeStamp;

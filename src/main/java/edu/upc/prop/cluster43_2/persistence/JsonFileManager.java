@@ -91,16 +91,22 @@ class JsonFileManager {
         }
     }
 
+    /**
+     * Fichero temporal donde se escribe antes de sustituir el original.
+     */
     private static Path tmpOf(Path file) {
         return file.resolveSibling(file.getFileName() + ".tmp");
     }
 
+    /**
+     * Intenta borrar los ficheros temporales, si alguno no se puede borrar se ignora.
+     */
     private static void tryToDelete(List<Path> files) {
         for (Path f : files) {
             try {
                 Files.deleteIfExists(f);
             } catch (IOException ignored) {
-                // we shillinggg
+                // se ignora
             }
         }
     }

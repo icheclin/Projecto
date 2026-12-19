@@ -22,6 +22,7 @@ import static edu.upc.prop.cluster43_2.persistence.JsonFields.*;
 class HenchmanPersistence {
     static final String FILE_NAME = "henchmen.json";
 
+    // claves de cada entrada del JSON
     private static final String NAME = "name";
     private static final String SPECIALTY = "specialty";
     private static final String AGE = "age";

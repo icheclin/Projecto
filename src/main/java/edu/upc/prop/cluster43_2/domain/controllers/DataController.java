@@ -255,14 +255,23 @@ public class DataController {
         }
     }
 
+    /**
+     * Error de datos guardados no validos, con la excepcion original como causa.
+     */
     private static DomainException invalidData(String where, RuntimeException cause) {
         return new DomainException("Invalid saved data, " + where + ": " + cause.getMessage(), cause);
     }
 
+    /**
+     * Error de datos guardados no validos, con el motivo.
+     */
     private static DomainException invalidData(String where, String reason) {
         return new DomainException("Invalid saved data, " + where + ": " + reason);
     }
 
+    /**
+     * Error al guardar porque el historial de golpes no es coherente.
+     */
     private static InvalidStateException inconsistent(String reason) {
         return new InvalidStateException("Not saved, the heist history is inconsistent: " + reason);
     }

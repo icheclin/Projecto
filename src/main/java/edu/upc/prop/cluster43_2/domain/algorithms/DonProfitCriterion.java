@@ -2,6 +2,8 @@ package edu.upc.prop.cluster43_2.domain.algorithms;
 
 import edu.upc.prop.cluster43_2.domain.model.Mission;
 /**
+ * Criterio que prioriza la parte del botin que se queda el Don (botin por 1 - parte del equipo)
+ * En caso de empate prefiere la menor probabilidad de fallo y despues menos secuaces
  * @author Ángel Espinosa Corrales
  *
  * */

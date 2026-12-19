@@ -55,6 +55,11 @@ public class MissionAttemptsDialog extends JDialog {
     // Constructor
     // ===============================================================
 
+    /**
+     * Crea el dialogo modal, se cierra con el boton OK.
+     *
+     * @param owner ventana sobre la que se abre
+     */
     public MissionAttemptsDialog(Window owner) {
         super(owner, "Intentos", ModalityType.APPLICATION_MODAL);
         setContentPane(contentPane);
@@ -121,6 +126,9 @@ public class MissionAttemptsDialog extends JDialog {
     // Metodos privados
     // ===============================================================
 
+    /**
+     * Pone el modelo, el orden y el formato de las columnas de la tabla.
+     */
     private void initTable() {
         summaryLabel.setFont(summaryLabel.getFont().deriveFont(Font.BOLD));
 

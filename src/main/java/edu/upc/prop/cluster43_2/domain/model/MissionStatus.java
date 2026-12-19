@@ -13,9 +13,13 @@ import java.util.Locale;
  * @author Patricio André Rojas Condori
  */
 public enum MissionStatus {
+    /** Le falta algun prerrequisito por completar */
     BLOCKED,
+    /** Se puede intentar */
     AVAILABLE,
+    /** Se ha completado con exito */
     COMPLETED,
+    /** El ultimo intento ha fallado pero se puede volver a intentar */
     FAILED;
 
     /**
@@ -23,6 +27,7 @@ public enum MissionStatus {
      * sin distinguir mayusculas y sin tener en cuenta espacios al principio o al final.
      *
      * @param status texto del estado
+     * @return estado correspondiente
      * @throws NullPointerException si status es null
      * @throws InvalidDataException si el texto no corresponde a ningun estado
      */

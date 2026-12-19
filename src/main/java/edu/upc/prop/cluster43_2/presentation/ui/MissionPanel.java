@@ -63,6 +63,16 @@ public class MissionPanel {
      */
     private RankingPanel prerequisitesRanking;
 
+    /**
+     * Tabla con los roles y la cantidad de secuaces que necesita la mision elegida.
+     */
+    private RankingPanel requiredRolesRanking;
+
+    /**
+     * Tabla con los prerrequisitos directos de la mision elegida y su probabilidad de fallo.
+     */
+    private RankingPanel directPrerequisitesRanking;
+
     // ===============================================================
     //  Constantes
     // ===============================================================
@@ -151,10 +161,10 @@ public class MissionPanel {
     };
 
     /**
-     * Funcion que nos pasa el controlador con los pasos para mostrar los prerrequisitos,
+     * Funcion que nos pasa el controlador con los pasos para mostrar cadena de prerrequisitos,
      * se ejecuta con el nombre de la mision elegida en el menu del clic derecho
      */
-    private Consumer<String> onShowPrerequisites = name -> {
+    private Consumer<String> onShowPrerequisiteChain = name -> {
     };
 
     /**
@@ -164,10 +174,27 @@ public class MissionPanel {
     private Consumer<String> onShowMissionAttempts = name -> {
     };
 
+    /**
+     * Funcion que nos pasa el controlador con los pasos para mostrar la plantilla necesaria,
+     * se ejecuta con el nombre de la mision elegida en el menu del clic derecho
+     */
+    private Consumer<String> onShowRequiredRoles = name -> {
+    };
+
+    /**
+     * Funcion que nos pasa el controlador con los pasos para mostrar los prerrequisitos directos,
+     * se ejecuta con el nombre de la mision elegida en el menu del clic derecho
+     */
+    private Consumer<String> onShowDirectPrerequisites = name -> {
+    };
+
     // ===============================================================
     // Constructor
     // ===============================================================
 
+    /**
+     * Crea el panel con la tabla, los filtros y el menu del clic derecho.
+     */
     public MissionPanel() {
         $$$setupUI$$$();
         initComponents();
@@ -211,11 +238,11 @@ public class MissionPanel {
     }
 
     /**
-     * Guarda la funcion a ejecutar cuando el usuario elige "Mostrar prerrequisitos"
+     * Guarda la funcion a ejecutar cuando el usuario elige "Mostrar cadena de prerrequisitos"
      * en el menu del clic derecho. Recibe el nombre de la mision.
      */
-    public void setOnShowPrerequisites(Consumer<String> handler) {
-        this.onShowPrerequisites = handler;
+    public void setOnShowPrerequisiteChain(Consumer<String> handler) {
+        this.onShowPrerequisiteChain = handler;
     }
 
     /**
@@ -227,12 +254,28 @@ public class MissionPanel {
     }
 
     /**
+     * Guarda la funcion a ejecutar cuando el usuario elige "Ver plantilla necesaria"
+     * en el menu del clic derecho. Recibe el nombre de la mision.
+     */
+    public void setOnShowRequiredRoles(Consumer<String> handler) {
+        this.onShowRequiredRoles = handler;
+    }
+
+    /**
+     * Guarda la funcion a ejecutar cuando el usuario elige "Ver prerrequisitos directos"
+     * en el menu del clic derecho. Recibe el nombre de la mision.
+     */
+    public void setOnShowDirectPrerequisites(Consumer<String> handler) {
+        this.onShowDirectPrerequisites = handler;
+    }
+
+    /**
      * Muestra en una ventana los intentos de la mision indicada.
      * Si todavia no se ha intentado muestra un aviso.
      *
      * @param missionName nombre de la mision elegida
-     * @param attempts    datos de cada intento en orden cronologico
-     * @param teams       equipo de cada attempt en orden
+     * @param attempts datos de cada intento en orden cronologico
+     * @param teams equipo de cada attempt en orden
      */
     public void showMissionAttempts(String missionName, List<Map<String, String>> attempts,
                                     List<List<Map<String, String>>> teams) {
@@ -253,7 +296,7 @@ public class MissionPanel {
      * Si no se desbloquearia ninguna, muestra un aviso.
      *
      * @param missionName nombre de la mision elegida
-     * @param unlocks     misiones que se desbloquearian, en el orden en el que se quieren mostrar
+     * @param unlocks misiones que se desbloquearian, en el orden en el que se quieren mostrar
      */
     public void showPotentialUnlocks(String missionName, List<Map<String, String>> unlocks) {
         if (unlocks.isEmpty()) {
@@ -276,14 +319,14 @@ public class MissionPanel {
      * Muestra en una ventana todos los prerrequisitos, directos e indirectos, de la mision indicada
      * junto con su estado. Si no tiene ninguno, muestra un aviso.
      *
-     * @param missionName   nombre de la mision elegida
+     * @param missionName nombre de la mision elegida
      * @param prerequisites prerrequisitos de la mision, en el orden en el que se quieren mostrar
      */
-    public void showPrerequisites(String missionName, List<Map<String, String>> prerequisites) {
+    public void showPrerequisiteChain(String missionName, List<Map<String, String>> prerequisites) {
         if (prerequisites.isEmpty()) {
             JOptionPane.showMessageDialog(root,
                     "\"" + missionName + "\" no tiene prerrequisitos.",
-                    "Prerrequisitos", JOptionPane.INFORMATION_MESSAGE);
+                    "Cadena de prerrequisitos", JOptionPane.INFORMATION_MESSAGE);
 
         } else {
             // pasamos el estado al texto que se ve en la tabla
@@ -295,7 +338,53 @@ public class MissionPanel {
             JOptionPane.showMessageDialog(
                     root,
                     prerequisitesRanking.getRoot(),
-                    "Prerrequisitos de \"" + missionName + "\"",
+                    "Cadena de prerrequisitos de \"" + missionName + "\"",
+                    JOptionPane.PLAIN_MESSAGE
+            );
+        }
+    }
+
+    /**
+     * Muestra en una ventana los roles y la cantidad de secuaces que necesita la mision indicada.
+     *
+     * @param missionName nombre de la mision elegida
+     * @param roles rol (key "role") y cantidad (key "amount"), en el orden en el que se quieren mostrar
+     */
+    public void showRequiredRoles(String missionName, List<Map<String, String>> roles) {
+        // pasamos el rol al texto que se ve en la tabla
+        List<Map<String, String>> rows = new ArrayList<>();
+        for (Map<String, String> r : roles) {
+            rows.add(Map.of("role", Constants.ROLE_TEXT.getOrDefault(r.get("role"), r.get("role")),
+                    "amount", r.get("amount")));
+        }
+        requiredRolesRanking.setEntries(rows);
+        JOptionPane.showMessageDialog(
+                root,
+                requiredRolesRanking.getRoot(),
+                "Plantilla de \"" + missionName + "\"",
+                JOptionPane.PLAIN_MESSAGE
+        );
+    }
+
+    /**
+     * Muestra en una ventana los prerrequisitos directos de la mision indicada
+     * junto con su probabilidad de fallo. Si no tiene ninguno, muestra un aviso.
+     *
+     * @param missionName nombre de la mision elegida
+     * @param prerequisites prerrequisitos directos, con las claves "name" y "failureProb" (en %)
+     */
+    public void showDirectPrerequisites(String missionName, List<Map<String, String>> prerequisites) {
+        if (prerequisites.isEmpty()) {
+            JOptionPane.showMessageDialog(root,
+                    "\"" + missionName + "\" no tiene prerrequisitos directos.",
+                    "Prerrequisitos directos", JOptionPane.INFORMATION_MESSAGE);
+
+        } else {
+            directPrerequisitesRanking.setEntries(prerequisites);
+            JOptionPane.showMessageDialog(
+                    root,
+                    directPrerequisitesRanking.getRoot(),
+                    "Prerrequisitos directos de \"" + missionName + "\"",
                     JOptionPane.PLAIN_MESSAGE
             );
         }
@@ -316,7 +405,7 @@ public class MissionPanel {
         for (Map<String, String> m : missions) {
             model.addRow(new Object[]{
                     m.get("name"),
-                    STATUS_TEXT.getOrDefault(m.get("status"), m.get("status")),
+                    statusText(m),
                     Double.parseDouble(m.get("loot")),
                     Double.parseDouble(m.get("failureProb")),
                     Integer.parseInt(m.get("attempts"))
@@ -332,13 +421,14 @@ public class MissionPanel {
     // ===============================================================
 
     /**
-     * Configura el titulo, el selector de ficheros y los filtros.
+     * Configura el titulo, el selector de ficheros, los filtros y las opciones individuales de mision
      */
     private void initComponents() {
         fileChooser = new JFileChooser();
 
         titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 22f));
 
+        // archivar no esta en la interfaz
         stateFilter.setModel(new DefaultComboBoxModel<>(new String[]{
                 "Todos", "Disponible", "Bloqueada", "Fallida", "Completada", "Archivada"}));
 
@@ -360,8 +450,25 @@ public class MissionPanel {
                 .showPosition(false)
                 .build();
         prerequisitesRanking.getRoot().setPreferredSize(POPUP_TABLE_SIZE);
+
+        requiredRolesRanking = RankingPanel.builder()
+                .columns("Rol", "Cantidad")
+                .keys("role", "amount")
+                .showPosition(false)
+                .build();
+        requiredRolesRanking.getRoot().setPreferredSize(POPUP_TABLE_SIZE);
+
+        directPrerequisitesRanking = RankingPanel.builder()
+                .columns("Misión", "% fracaso")
+                .keys("name", "failureProb")
+                .showPosition(false)
+                .build();
+        directPrerequisitesRanking.getRoot().setPreferredSize(POPUP_TABLE_SIZE);
     }
 
+    /**
+     * Deja el slider de botin minimo sin umbrales, estos se ponen en setMissions.
+     */
     private void configSliderMinimunLoot() {
         // el valor del slider es la posicion en lootThresholds k se ajusta en setMissions
 
@@ -426,9 +533,17 @@ public class MissionPanel {
         showUnlocksItem.addActionListener(e -> runOnSelected(onShowUnlocks));
         tablePopup.add(showUnlocksItem);
 
-        JMenuItem showPrerequisitesItem = new JMenuItem("Mostrar prerrequisitos…");
-        showPrerequisitesItem.addActionListener(e -> runOnSelected(onShowPrerequisites));
-        tablePopup.add(showPrerequisitesItem);
+        JMenuItem showPrerequisiteChainItem = new JMenuItem("Mostrar cadena de prerrequisitos…");
+        showPrerequisiteChainItem.addActionListener(e -> runOnSelected(onShowPrerequisiteChain));
+        tablePopup.add(showPrerequisiteChainItem);
+
+        JMenuItem showDirectPrerequisitesItem = new JMenuItem("Ver prerrequisitos directos…");
+        showDirectPrerequisitesItem.addActionListener(e -> runOnSelected(onShowDirectPrerequisites));
+        tablePopup.add(showDirectPrerequisitesItem);
+
+        JMenuItem showRequiredRolesItem = new JMenuItem("Ver plantilla necesaria…");
+        showRequiredRolesItem.addActionListener(e -> runOnSelected(onShowRequiredRoles));
+        tablePopup.add(showRequiredRolesItem);
 
         JMenuItem showMissionAttemptsItem = new JMenuItem("Ver intentos…");
         showMissionAttemptsItem.addActionListener(e -> runOnSelected(onShowMissionAttempts));
@@ -478,7 +593,7 @@ public class MissionPanel {
     }
 
     /**
-     * Pasa a la accion del menu (desbloqueos o prerrequisitos) el nombre de la mision seleccionada.
+     * Pasa a la accion del menu el nombre de la mision seleccionada.
      * Si falla muestra el mensaje de error.
      *
      * @param action funcion del controlador que recibe el nombre de la mision
@@ -498,11 +613,8 @@ public class MissionPanel {
     /**
      * Texto del estado de una mision tal como se ve en las tablas.
      * Si esta archivada se indica, porque un prerrequisito archivado no se podra completar nunca.
-     *
-     * @param mission datos de la mision, con las claves "status" y "archived"
-     * @return texto del estado
      */
-    private static String statusText(Map<String, String> mission) {
+    private String statusText(Map<String, String> mission) {
         if (Boolean.parseBoolean(mission.get("archived"))) return ARCHIVED_TEXT;
         return STATUS_TEXT.getOrDefault(mission.get("status"), mission.get("status"));
     }
@@ -539,11 +651,8 @@ public class MissionPanel {
     /**
      * Calcula los umbrales del slider de botin minimo: 0 y continua como 1, 2, 5, 10, 20, 50, etcetc
      * hasta el botin maximo, quedandose con los MAX_LOOT_THRESHOLDS mas altos.
-     *
-     * @param maxLoot mayor botin de la tabla
-     * @return umbrales en orden creciente, empezando por 0
      */
-    private static long[] buildLootThresholds(double maxLoot) {
+    private long[] buildLootThresholds(double maxLoot) {
         List<Long> values = new ArrayList<>();
         for (long base = 1; base <= maxLoot; base *= 10) {
             for (int m : new int[]{1, 2, 5}) {

@@ -9,7 +9,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -24,27 +23,29 @@ public class MissionPresentationController {
     // ===============================================================
     //                          Constructor
     // ===============================================================
+    /** Crea el panel y le pasa las acciones de este controlador */
     public MissionPresentationController(DomainController domainCtrl) {
         this.domainCtrl = domainCtrl;
         this.view = new MissionPanel();
-        // TODO: conectar el botón Import del panel con este controlador:
-        //   (si importMissions lanza excepción, el panel ya muestra el mensaje de error)
+        // si importMissions lanza excepcion, el panel ya muestra el mensaje de error
         view.setOnImport(path -> { importMissions(path); listMissions(); });
         view.setOnCreate(this::openCreateDialog);
         view.setOnShowUnlocks(this::showPotentialUnlocks);
-        view.setOnShowPrerequisites(this::showPrerequisites);
+        view.setOnShowPrerequisiteChain(this::showPrerequisiteChain);
         view.setOnShowMissionAttempts(this::showMissionAttempts);
+        view.setOnShowRequiredRoles(this::showRequiredRoles);
+        view.setOnShowDirectPrerequisites(this::showDirectPrerequisites);
     }
 
     // ===============================================================
     //                         Casos de Uso
     // ===============================================================
+    /** Refresca la tabla con todas las misiones */
     public void listMissions() {
-        //TODO: Completarlo al aclarar con patricio como hacerlo.
-        //TODO: pasar la lista al panel para que refresque la tabla:
         view.setMissions(domainCtrl.getAllMissions());
     }
 
+    /** Importa las misiones del fichero, lanza NotFoundException si no se puede leer */
     public void importMissions(Path file) {
         List<String> lines;
         try {
@@ -55,6 +56,7 @@ public class MissionPresentationController {
         domainCtrl.importMissions(lines);
     }
 
+    /** Crea una mision*/
     public void createMission (
             String name,
             double loot,
@@ -65,27 +67,46 @@ public class MissionPresentationController {
         domainCtrl.createMission(name, loot, failureProbPercent/100.0, requiredRoles, prereqs);
     }
 
+    /** Sin uso: archivar misiones (opcional) no esta conectado a ningun boton */
     public void archiveMission(String name) {
         domainCtrl.archiveMission(name);
     }
 
-    public void getMissionInfo(String name) {
-        domainCtrl.getMissionInfo(name);
+    /** Sin uso */
+    public Map<String, String> getMissionInfo(String name) {
+        return domainCtrl.getMissionInfo(name);
     }
 
-    // misiones que se desbloquearian al completar 'name'
+    /** Misiones que se desbloquearian al completar 'name' */
     public void showPotentialUnlocks(String name) {
         List<Map<String, String>> unlocks = domainCtrl.getPotentialUnlocks(name);
         view.showPotentialUnlocks(name, unlocks);
     }
 
-    // todos los prerrequisitos de 'name', directos e indirectos
-    public void showPrerequisites(String name) {
+    /** Todos los prerrequisitos de 'name', directos e indirectos */
+    public void showPrerequisiteChain(String name) {
         List<Map<String, String>> prerequisites = domainCtrl.getPrerequisiteChain(name);
-        view.showPrerequisites(name, prerequisites);
+        view.showPrerequisiteChain(name, prerequisites);
     }
 
-    // intentos de 'name' en orden cronologico, cada uno con su equipo
+    /** Roles y cantidad de secuaces que necesita 'name'*/
+    public void showRequiredRoles(String name) {
+        Map<String, Integer> required = domainCtrl.getRequiredRoles(name);
+        List<Map<String, String>> roles = new ArrayList<>();
+        for (String role : domainCtrl.getRoleNames()) {
+            int amount = required.getOrDefault(role, 0);
+            if (amount > 0) roles.add(Map.of("role", role, "amount", Integer.toString(amount)));
+        }
+        view.showRequiredRoles(name, roles);
+    }
+
+    /** Prerrequisitos directos de 'name' */
+    public void showDirectPrerequisites(String name) {
+        List<Map<String, String>> prerequisites = domainCtrl.getDirectPrerequisites(name);
+        view.showDirectPrerequisites(name, prerequisites);
+    }
+
+    /** Intentos de 'name' en orden cronologico cada uno con su equipo */
     public void showMissionAttempts(String name) {
         List<Map<String, String>> attempts = domainCtrl.getMissionAttempts(name);
         List<List<Map<String, String>>> teams = new ArrayList<>();
@@ -95,7 +116,7 @@ public class MissionPresentationController {
         view.showMissionAttempts(name, attempts, teams);
     }
 
-    // metodo para mostrar ventana de creacion de misione manual
+    /** Metodo para mostrar ventana de creacion de mision manual */
     public void openCreateDialog() {
         CreateMissionDialog dialog = new CreateMissionDialog(SwingUtilities.getWindowAncestor(view.getRoot()));
         dialog.setRoles(domainCtrl.getRoleNames());
@@ -122,6 +143,7 @@ public class MissionPresentationController {
         return result;
     }
 
+    /** Sin uso */
     public List<String> getAllMissionNames() {
         List<String> result = new ArrayList<>();
         for (Map<String, String> mission : domainCtrl.getAllMissions()) {
@@ -130,6 +152,7 @@ public class MissionPresentationController {
         return result;
     }
 
+    /** Sin uso */
     public List<Map<String, String>> getLaunchable(boolean includeFailed) {
         return domainCtrl.getLaunchableMissions(includeFailed);
     }
@@ -137,6 +160,7 @@ public class MissionPresentationController {
     // ===============================================================
     //                            Getters
     // ===============================================================
+    /** Panel root para ponerlo en la ventana principal */
     public JComponent getPanel() {
         return view.getRoot();
     }

@@ -24,6 +24,7 @@ import static edu.upc.prop.cluster43_2.persistence.JsonFields.*;
 class MissionPersistence {
     static final String FILE_NAME = "missions.json";
 
+    // claves de cada entrada del JSON
     private static final String NAME = "name";
     private static final String LOOT = "loot";
     private static final String FAILURE_PROB = "failureProb";

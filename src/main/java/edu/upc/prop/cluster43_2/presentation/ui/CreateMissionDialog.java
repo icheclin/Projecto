@@ -166,10 +166,16 @@ public class CreateMissionDialog extends JDialog {
         setVisible(true);
     }
 
+    /**
+     * @return nombre escrito, sin espacios al principio ni al final
+     */
     public String getMissionName() {
         return nameField.getText().trim();
     }
 
+    /**
+     * @return botin escrito
+     */
     public double getLoot() {
         return ((Number) lootSpinner.getValue()).doubleValue();
     }
@@ -312,7 +318,6 @@ public class CreateMissionDialog extends JDialog {
         try {
             commitSpinners();
         } catch (ParseException ex) {
-            // TODO texto para multiidioma aqui ??
             JOptionPane.showMessageDialog(this, "Hay un valor numérico no válido", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
@@ -321,11 +326,13 @@ public class CreateMissionDialog extends JDialog {
             onCreate.run();
             dispose();
         } catch (RuntimeException ex) {
-            // TODO texto para multiidioma aqui ??
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
+    /**
+     * Cierra el dialogo sin crear la mision.
+     */
     private void onCancel() {
         dispose();
     }

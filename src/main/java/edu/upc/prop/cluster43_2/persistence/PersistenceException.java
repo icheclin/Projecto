@@ -10,7 +10,7 @@ import java.nio.file.Path;
  * @author Patricio André Rojas Condori
  */
 public class PersistenceException extends RuntimeException {
-    // Fichero que ha provocado el error, o null si no es de un fichero concreto
+    /** Fichero que ha provocado el error, o null si no es de un fichero concreto */
     private final Path file;
 
     /**
@@ -47,7 +47,8 @@ public class PersistenceException extends RuntimeException {
     }
 
     /**
-     * returns fichero que ha provocado la expcetion
+     * Fichero que ha provocado la exception.
+     * Sin uso actualmente.
      *
      * @return ruta absoluta del fichero, o null si el error no es de un fichero concreto
      */
@@ -55,6 +56,9 @@ public class PersistenceException extends RuntimeException {
         return file;
     }
 
+    /**
+     * Mensaje de error con la ruta del fichero y el motivo.
+     */
     private static String describe(Path file, String reason) {
         return file.toAbsolutePath() + ": " + reason;
     }

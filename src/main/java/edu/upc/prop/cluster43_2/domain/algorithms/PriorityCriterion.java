@@ -5,6 +5,7 @@ import edu.upc.prop.cluster43_2.domain.model.Mission;
 import java.util.Comparator;
 
 /**
+ * Criterio de prioridad entre misiones, lo usan el planificador y la asignacion automatica
  * @author Ángel Espinosa Corrales
  *
  * */

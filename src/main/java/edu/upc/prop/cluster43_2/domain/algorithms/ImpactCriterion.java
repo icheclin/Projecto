@@ -3,6 +3,8 @@ package edu.upc.prop.cluster43_2.domain.algorithms;
 import edu.upc.prop.cluster43_2.domain.model.Mission;
 
 /**
+ * Criterio que prioriza el impacto de la mision (su botin mas el de las que desbloquea)
+ * En caso de empate prefiere la menor probabilidad de fallo y despues menos secuaces
  * @author Ángel Espinosa Corrales
  *
  * */

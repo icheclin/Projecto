@@ -88,6 +88,12 @@ public class DomainController {
         return res;
     }
 
+    public List<Map<String,String>> getDirectPrerequisites(String name) {
+        List<Map<String,String>> res = new ArrayList<>();
+        for (Mission m : mc.directPrerequisites(name)) res.add(mc.getMissionInfo(m.getName()));
+        return res;
+    }
+
     public Map<String, Integer> getRequiredRoles(String name) {
         Mission m = mc.getMission(name);
         Map<String, Integer> result = new HashMap<>();

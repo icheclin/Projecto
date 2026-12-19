@@ -49,6 +49,7 @@ public class RankingPanel {
         BACKGROUND
     }
 
+    // textos y medidas de la tabla
     private static final String EMPTY_VALUE = "—";
     private static final String POSITION_HEADER = "#";
     private static final int ROW_HEIGHT = 26;
@@ -60,6 +61,7 @@ public class RankingPanel {
     private static final int SEPARATOR_THICKNESS = 2;
 
 
+    // configuracion que viene del builder
     private final String labelKey, valueKey;
     private final String labelHeader, valueHeader;
     private final boolean showPosition;
@@ -67,6 +69,7 @@ public class RankingPanel {
     private final EnumSet<Highlight> highlightStyle;
 
 
+    // componentes del panel
     private final JPanel root;
     private final JTable table;
     private final RankingTableModel model;
@@ -128,6 +131,9 @@ public class RankingPanel {
     // ===============================================================
     // Metodos privados
     // ===============================================================
+    /**
+     * Configura el renderer, la altura de filas y la columna de posicion.
+     */
     private void initTable() {
         table.setDefaultRenderer(Object.class, new RankingRenderer());
         table.setRowHeight(ROW_HEIGHT);
@@ -142,12 +148,18 @@ public class RankingPanel {
         }
     }
 
+    /**
+     * Etiqueta del titulo en negrita.
+     */
     private JLabel createTitle(String title) {
         JLabel label = new JLabel(title);
         label.setFont(label.getFont().deriveFont(Font.BOLD, TITLE_SIZE));
         return label;
     }
 
+    /**
+     * Altura de la fila, mas alta si esta resaltada con fuente grande o tiene separador debajo.
+     */
     private int rowHeightFor(int row, int rowCount) {
         int height = ROW_HEIGHT;
         if (isHighlighted(row) && highlightStyle.contains(Highlight.LARGER_FONT)) height += LARGER_ROW_INCREMENT;
@@ -155,6 +167,9 @@ public class RankingPanel {
         return height;
     }
 
+    /**
+     * true si la fila es una de las K primeras.
+     */
     private boolean isHighlighted(int row) {
         return row < highlightCount;
     }
@@ -168,10 +183,16 @@ public class RankingPanel {
                 && row < rowCount - 1;
     }
 
+    /**
+     * true si es la columna de posicion.
+     */
     private boolean isPositionColumn(int column) {
         return showPosition && column == 0;
     }
 
+    /**
+     * true si es la columna de nombre.
+     */
     private boolean isLabelColumn(int column) {
         return column == (showPosition ? 1 : 0);
     }
@@ -192,9 +213,13 @@ public class RankingPanel {
     // ===============================================================
     // Modelo de la tabla
     // ===============================================================
+    /**
+     * Modelo con las filas del ranking, la posicion se calcula con el numero de fila.
+     */
     private class RankingTableModel extends AbstractTableModel {
         private List<Map<String, String>> rows = Collections.emptyList();
 
+        // sustituye las filas y avisa a la tabla
         void setRows(List<Map<String, String>> rows) {
             this.rows = rows;
             fireTableDataChanged();
@@ -228,6 +253,9 @@ public class RankingPanel {
     // ===============================================================
     // formato de valores y resaltado de las K primeras filas
     // ===============================================================
+    /**
+     * Renderer que formatea los numeros y resalta las K primeras filas.
+     */
     private class RankingRenderer extends DefaultTableCellRenderer {
         private final NumberFormat numberFormat = Constants.createNumberFormat();
 

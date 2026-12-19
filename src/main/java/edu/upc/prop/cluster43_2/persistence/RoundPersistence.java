@@ -27,9 +27,11 @@ class RoundPersistence {
     static final String ROUNDS_FILE = "rounds.json";
     static final String ATTEMPTS_FILE = "attempts.json";
 
+    // claves de cada ronda
     private static final String NUMBER = "number";
     private static final String TIMESTAMP = "timestamp";
 
+    // claves de cada intento y sus asignaciones
     private static final String ROUND = "round";
     private static final String MISSION = "mission";
     private static final String STATUS = "status";

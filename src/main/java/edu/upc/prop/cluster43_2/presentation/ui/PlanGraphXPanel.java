@@ -5,19 +5,30 @@ import java.awt.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import com.mxgraph.util.mxRectangle;
 import com.mxgraph.view.mxGraph;
 import com.mxgraph.swing.mxGraphComponent;
 import com.mxgraph.layout.hierarchical.mxHierarchicalLayout;
+import edu.upc.prop.cluster43_2.presentation.controllers.HeistPresentationController;
+
 /**
+ * Panel con el grafo del plan: cada mision es un nodo numerado segun el orden del plan
+ * y las flechas van de cada prerrequisito a su mision
  * @author Ángel Espinosa Corrales
  *
  * */
 public class PlanGraphXPanel extends JPanel {
+    /** Maximo de misiones que se dibujan, si hay mas solo se muestran las primeras */
     public static final int MAX_NODES = 1000;
 
-    public PlanGraphXPanel(List<String> fullPlan, Map<String, Map<String, String>> info) {
+    /**
+     * Crea el grafo del plan
+     * @param fullPlan Nombres de las misiones en el orden del plan
+     * @param info Informacion de cada mision por nombre
+     */
+    public PlanGraphXPanel(List<String> fullPlan, Map<String, Map<String, String>> info, HeistPresentationController ctrl) {
         setLayout(new BorderLayout());
 
         boolean truncated = fullPlan.size() > MAX_NODES;
@@ -41,10 +52,8 @@ public class PlanGraphXPanel extends JPanel {
                 vertices.put(name, graph.insertVertex(parent, null, (i + 1) + ". " + name, 0, 0, 170, 50, styleFor(info.get(name).get("status"))));
             }
             for (String name : plan) {
-                //TODO Necesito una funcion que me de los prerequisitos sin necesidad de tratar string
-                String raw = info.get(name).get("prerequisites").replace("[", "").replace("]", "");
-                for (String p : raw.split(",")) {
-                    p = p.trim();
+                for (Map<String,String> prerequisites:ctrl.getDirectPrerequisites(name)){
+                    String p = prerequisites.get("name");
                     if (vertices.containsKey(p)) {
                         graph.insertEdge(parent, null, "", vertices.get(p), vertices.get(name));
                     }
@@ -73,6 +82,11 @@ public class PlanGraphXPanel extends JPanel {
         add(comp, BorderLayout.CENTER);
     }
 
+    /**
+     * Estilo del nodo segun el estado: verde disponible, rojo fallida y gris el resto
+     * @param status Estado de la mision
+     * @return Devuelve el estilo de JGraphX
+     */
     private String styleFor(String status) {
         return switch (status) {
             case "AVAILABLE" -> "rounded=1;fillColor=#C8E6C9;strokeColor=#555555";

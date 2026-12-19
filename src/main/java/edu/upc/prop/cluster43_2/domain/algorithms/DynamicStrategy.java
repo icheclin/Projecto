@@ -7,11 +7,14 @@ import edu.upc.prop.cluster43_2.domain.model.Role;
 import java.util.*;
 
 /**
+ * Estrategia DYNAMIC: programacion dinamica que escoge las misiones con el maximo valor esperado
+ * segun los secuaces y especialistas por rol disponibles. Si la tabla es demasiado grande lanza
+ * InvalidDataException
  * @author Ángel Espinosa Corrales
  *
  * */
 public class DynamicStrategy implements AutoAssignerStrategy{
-    //Máximo de casillas de la tabla, si se supera no se ejecuta.
+    /** Máximo de casillas de la tabla, si se supera no se ejecuta. */
     public static final long MAX_CELLS = 20_000_000L;
     @Override
     public List<Mission> select(List<Mission> missions, int henchmenLeft, Map<Role, Integer> available, PriorityCriterion c) {
@@ -24,7 +27,7 @@ public class DynamicStrategy implements AutoAssignerStrategy{
         for (Mission m : missions) {
             totalPeople += m.getHenchmanCount();
             for (Map.Entry<Role, Integer> e : m.getRequiredRoles().entrySet())
-                demand.put(e.getKey(),demand.getOrDefault(e.getKey(),0)+e.getValue());
+                    demand.put(e.getKey(),demand.getOrDefault(e.getKey(),0)+e.getValue());
         }
 
         List<Role> roles = new ArrayList<>(demand.keySet());

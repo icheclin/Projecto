@@ -15,6 +15,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 /**
+ * Panel de la pestaña de golpes: tabla de misiones lanzables, detalle con el equipo asignado
+ * y botones de asignar, asignacion automatica, lanzar, descartar y plan recomendado
  * @author Ángel Espinosa Corrales
  *
  * */
@@ -40,12 +42,19 @@ public class HeistPanel {
     private JPanel emptyMissionPanel;
     private DefaultTableModel tableModel;
 
+    /**
+     * Crea el panel
+     * @param hpc Controlador de presentacion de golpes
+     */
     public HeistPanel(HeistPresentationController hpc) {
         this.ctrl = hpc;
         $$$setupUI$$$();
         initializeComponents();
     }
 
+    /**
+     * Secuaces asignados sobre el total de la mision, se ordena por proporcion
+     */
     private record TeamCount(int assigned, int total) implements Comparable<TeamCount> {
         private double ratio() {
             return total == 0 ? 0 : (double) assigned / total;
@@ -62,6 +71,9 @@ public class HeistPanel {
         }
     }
 
+    /**
+     * Configura la tabla, los paneles de detalle y los listeners de los botones
+     */
     private void initializeComponents() {
         tableModel = new DefaultTableModel(
                 new String[]{"Estado", "Misión", "Botín", "Intentos", "Equipo"}, 0) {
@@ -99,6 +111,9 @@ public class HeistPanel {
         discardButton.addActionListener(e -> discardAssignments());
     }
 
+    /**
+     * Recarga la tabla con las misiones lanzables, si no hay muestra el panel de vacio
+     */
     public void loadMisions() {
         tableModel.setRowCount(0);
         List<Map<String, String>> missions = ctrl.getLaunchableMissions(true);
@@ -129,6 +144,9 @@ public class HeistPanel {
         }
     }
 
+    /**
+     * Muestra el detalle de la mision seleccionada
+     */
     private void showDetail() {
         String mision = selectedMission();
         detailPanel.setVisible(mision != null);
@@ -148,6 +166,10 @@ public class HeistPanel {
         refreshAssignments(m);
     }
 
+    /**
+     * Actualiza los roles que faltan y los secuaces asignados de la mision
+     * @param m Informacion de la mision
+     */
     private void refreshAssignments(Map<String, String> m) {
         String mision = m.get("name");
         List<Map<String, String>> asig = ctrl.getAssignments(mision);
@@ -177,6 +199,9 @@ public class HeistPanel {
         assignedPanel.repaint();
     }
 
+    /**
+     * Abre el dialogo de asignacion manual para la mision seleccionada
+     */
     private void assign() {
         String mision = selectedMission();
         if (mision == null) return;
@@ -214,6 +239,11 @@ public class HeistPanel {
         }
     }
 
+    /**
+     * Quita un secuaz de la mision
+     * @param mision Nombre de la mision
+     * @param secuaz Nombre del secuaz
+     */
     private void unasign(String mision, String secuaz) {
         try {
             ctrl.unassignManual(mision, secuaz);
@@ -223,6 +253,9 @@ public class HeistPanel {
         }
     }
 
+    /**
+     * Abre el dialogo de asignacion automatica y avisa de las misiones que se quedan sin equipo
+     */
     private void autoAsignar() {
         List<Map<String, String>> misiones = ctrl.getLaunchableMissions(true);
         List<Map<String, String>> secuaces = ctrl.getActiveHenchmen();
@@ -252,6 +285,10 @@ public class HeistPanel {
         if (!woTeam.isEmpty()) showUnstaffed(woTeam);
     }
 
+    /**
+     * Muestra las misiones que no se han podido asignar
+     * @param missions Informacion de las misiones
+     */
     private void showUnstaffed(List<Map<String, String>> missions) {
         DefaultTableModel model = new DefaultTableModel(
                 new String[]{"Misión", "Botín", "Fallo %"}, 0) {
@@ -266,6 +303,9 @@ public class HeistPanel {
         JOptionPane.showMessageDialog(root, new Object[]{"No se han asignado " + missions.size() + " misiones:", scroll}, "Aviso", JOptionPane.WARNING_MESSAGE);
     }
 
+    /**
+     * Pide confirmacion y lanza las misiones con el equipo completo, despues muestra la ronda
+     */
     public void launchPending() {
         int completos = 0, incompletos = 0;
         for (int i = 0; i < tableModel.getRowCount(); i++) {
@@ -298,6 +338,9 @@ public class HeistPanel {
         }
     }
 
+    /**
+     * Abre la ventana con el plan recomendado
+     */
     private void planHeist() {
         List<String> plan = ctrl.planHeists();
         if (plan.isEmpty()) {
@@ -324,10 +367,13 @@ public class HeistPanel {
 
         PlanDialog dialog = new PlanDialog(SwingUtilities.getWindowAncestor(root));
         dialog.setPlan(filas);
-        dialog.setGraph(new PlanGraphXPanel(plan, porNombre));
+        dialog.setGraph(new PlanGraphXPanel(plan, porNombre,ctrl));
         dialog.open();
     }
 
+    /**
+     * @return Devuelve el nombre de la mision seleccionada, o null si no hay
+     */
     private String selectedMission() {
         int row = missionTable.getSelectedRow();
         if (row < 0) return null;
@@ -335,6 +381,10 @@ public class HeistPanel {
         return (String) tableModel.getValueAt(modelRow, 1);
     }
 
+    /**
+     * @param name Nombre de la mision
+     * @return Devuelve la informacion de la mision, o null si no existe
+     */
     private Map<String, String> missionInfo(String name) {
         for (Map<String, String> m : ctrl.getAllMissions()) {
             if (m.get("name").equals(name)) return m;
@@ -342,6 +392,9 @@ public class HeistPanel {
         return null;
     }
 
+    /**
+     * Recarga la tabla manteniendo la mision seleccionada
+     */
     private void reloadKeepingSelection() {
         String sel = selectedMission();
         loadMisions();
@@ -357,6 +410,9 @@ public class HeistPanel {
         showDetail();
     }
 
+    /**
+     * Pide confirmacion y descarta todas las asignaciones
+     */
     private void discardAssignments() {
         int r = JOptionPane.showConfirmDialog(root, "Se quitarán todas las asignaciones actuales. ¿Continuar?", "Descartar asignaciones", JOptionPane.YES_NO_OPTION);
         if (r != JOptionPane.YES_OPTION) return;

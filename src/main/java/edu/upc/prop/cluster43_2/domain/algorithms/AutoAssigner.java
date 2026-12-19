@@ -9,6 +9,8 @@ import edu.upc.prop.cluster43_2.domain.model.Role;
 import java.util.*;
 
 /**
+ * Asigna automaticamente secuaces a misiones: la estrategia escoge las misiones y despues
+ * se asignan primero los especialistas y al final los sustitutos con los secuaces que sobren
  * @author Ángel Espinosa Corrales
  *
  * */
@@ -23,6 +25,12 @@ public class AutoAssigner {
     private HashMap<Mission, Integer> indexOf;
     private boolean executed;
 
+    /**
+     * Crea el asignador con las misiones y los secuaces a repartir
+     * @param missions Lista de misiones que asignar automaticamente
+     * @param henchmenLeft Cantidad de secuaces a asignar
+     * @param unassigned Mapa por rol de los secuaces sin asignar
+     */
     public AutoAssigner(List<Mission> missions, int henchmenLeft, Map<Role, LinkedList<Henchman>> unassigned) {
         initValues(missions, henchmenLeft, unassigned);
     }
@@ -49,6 +57,11 @@ public class AutoAssigner {
         this.executed = false;
     }
 
+    /**
+     * Crea la estrategia segun el algoritmo
+     * @param algorithm Algoritmo escogido
+     * @return Devuelve la estrategia
+     */
     private AutoAssignerStrategy buildStrategy(AssignerStrategy algorithm) {
         return switch (algorithm) {
             case BEST_STEP -> new BestStepStrategy();
@@ -57,6 +70,12 @@ public class AutoAssigner {
         };
     }
 
+    /**
+     * Ejecuta la estrategia y genera los intentos con sus secuaces. Solo se puede ejecutar una vez
+     * @param algorithm Algoritmo de asignacion
+     * @param c Criterio de prioridad de las misiones
+     * @throws InvalidStateException Si ya se ha ejecutado
+     */
     public void run(AssignerStrategy algorithm, PriorityCriterion c) {
         if (executed) throw new InvalidStateException("El asignador ya se ha ejecutado");
 
@@ -96,6 +115,7 @@ public class AutoAssigner {
 
     /**
      * Duevuelve los secuaces asignados por el algoritmo
+     * Sin uso actualmente
      * @return Lista de secuaces asignados
      */
     public List<Henchman> getAssignedHenchman() {

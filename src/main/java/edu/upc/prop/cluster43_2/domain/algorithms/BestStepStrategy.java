@@ -6,6 +6,8 @@ import edu.upc.prop.cluster43_2.domain.model.Role;
 import java.util.*;
 
 /**
+ * Estrategia BEST_STEP (voraz): en cada paso escoge la mision con mas valor esperado,
+ * contando solo los especialistas que aun quedan, hasta que no quepa ninguna mas
  * @author Ángel Espinosa Corrales
  *
  * */
@@ -85,6 +87,12 @@ public class BestStepStrategy implements AutoAssignerStrategy{
         }
         return chosen;
     }
+    /**
+     * Valor esperado que aporta cada secuaz de la mision
+     * @param m Mision
+     * @param c Criterio de prioridad
+     * @return Devuelve prioridad * (1 - probabilidad de fallo) / cantidad de secuaces
+     */
     private static double valuePerSpecialist(Mission m, PriorityCriterion c) {
         return c.priority(m) * (1 - m.getFailureProb()) / m.getHenchmanCount();
     }

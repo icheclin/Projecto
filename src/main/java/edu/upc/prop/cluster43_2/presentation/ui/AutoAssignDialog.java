@@ -15,24 +15,39 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * Dialogo para escoger las misiones, los secuaces y el algoritmo de la asignacion automatica
  * @author Ángel Espinosa Corrales
  *
  *
  */
 public class AutoAssignDialog extends JDialog {
+    /** Panel principal del dialogo */
     private JPanel contentPane;
+    /** Boton para aceptar */
     private JButton buttonOK;
+    /** Boton para cancelar */
     private JButton buttonCancel;
+    /** Tabla de misiones con casilla para marcar */
     private JTable missionTable;
+    /** Tabla de secuaces con casilla para marcar */
     private JTable henchmenTable;
+    /** Casilla para mostrar tambien las misiones fallidas */
     private JCheckBox includeFailedCheck;
+    /** Selector de algoritmo */
     private JComboBox strategyCombo;
+    /** Indica si se ha aceptado el dialogo */
     private boolean accepted = false;
+    /** Todas las misiones recibidas, se filtran segun includeFailedCheck */
     private List<Map<String, String>> allMissions = new ArrayList<>();
 
+    /** Modelo de la tabla de misiones */
     private final DefaultTableModel missionModel = new CheckModel("", "Misión", "Botín", "Estado");
+    /** Modelo de la tabla de secuaces */
     private final DefaultTableModel henchmenModel = new CheckModel("", "Secuaz", "Rol");
 
+    /**
+     * Modelo de tabla con la primera columna como casilla, la unica editable
+     */
     private static class CheckModel extends DefaultTableModel {
         CheckModel(Object... columns) {
             super(columns, 0);
@@ -49,6 +64,10 @@ public class AutoAssignDialog extends JDialog {
         }
     }
 
+    /**
+     * Crea el dialogo modal
+     * @param owner Ventana sobre la que se abre
+     */
     public AutoAssignDialog(Window owner) {
         super(owner, "Asignación automática", ModalityType.APPLICATION_MODAL);
         setContentPane(contentPane);
@@ -86,6 +105,9 @@ public class AutoAssignDialog extends JDialog {
 
     }
 
+    /**
+     * Acepta si hay al menos una mision y un secuaz marcados, si no avisa y deja la ventana abierta
+     */
     private void onOK() {
         if (getSelectedMissions().isEmpty() || getSelectedHenchmen().isEmpty()) {
             JOptionPane.showMessageDialog(this, "Marca al menos una misión y un secuaz.");
@@ -95,16 +117,26 @@ public class AutoAssignDialog extends JDialog {
         dispose();
     }
 
+    /**
+     * Cierra el dialogo sin aceptar
+     */
     private void onCancel() {
         accepted = false;
         dispose();
     }
 
+    /**
+     * Pone las misiones que se pueden escoger, todas marcadas
+     * @param missions Informacion de las misiones
+     */
     public void setMissions(List<Map<String, String>> missions) {
         allMissions = missions;
         fillMissions();
     }
 
+    /**
+     * Rellena la tabla de misiones, las fallidas solo si esta marcada includeFailedCheck
+     */
     private void fillMissions() {
         DecimalFormat f = Constants.createNumberFormat();
         missionModel.setRowCount(0);
@@ -117,6 +149,10 @@ public class AutoAssignDialog extends JDialog {
         }
     }
 
+    /**
+     * Pone los secuaces que se pueden escoger, todos marcados
+     * @param henchmen Informacion de los secuaces
+     */
     public void setHenchmen(List<Map<String, String>> henchmen) {
         henchmenModel.setRowCount(0);
         for (Map<String, String> h : henchmen) {
@@ -124,6 +160,10 @@ public class AutoAssignDialog extends JDialog {
         }
     }
 
+    /**
+     * Pone los algoritmos que se pueden escoger
+     * @param strategies Nombres de los algoritmos
+     */
     public void setStrategy(List<String> strategies) {
         List<String> strats = new ArrayList<>(strategies.size());
         for (int i = 0; i < strategies.size(); i++) {
@@ -132,16 +172,30 @@ public class AutoAssignDialog extends JDialog {
         strategyCombo.setModel(new DefaultComboBoxModel<>(strats.toArray(new String[0])));
     }
 
+    /**
+     * @return Devuelve los nombres de las misiones marcadas
+     */
     public List<String> getSelectedMissions() {
         return selected(missionModel);
     }
 
+    /**
+     * @return Devuelve los nombres de los secuaces marcados
+     */
     public List<String> getSelectedHenchmen() {
         return selected(henchmenModel);
     }
 
+    /**
+     * @return Devuelve el indice del algoritmo escogido
+     */
     public int getSelectedStrategy(){return strategyCombo.getSelectedIndex();}
 
+    /**
+     * Nombres de las filas marcadas
+     * @param m Modelo de la tabla
+     * @return Devuelve el nombre de cada fila marcada
+     */
     private static List<String> selected(DefaultTableModel m) {
         List<String> res = new ArrayList<>();
         for (int r = 0; r < m.getRowCount(); r++) {
@@ -150,12 +204,18 @@ public class AutoAssignDialog extends JDialog {
         }
         return res;
     }
+    /**
+     * Abre el dialogo centrado, se queda bloqueado hasta que se cierra
+     */
     public void open() {
         pack();
         setLocationRelativeTo(getOwner());
         setVisible(true);
     }
 
+    /**
+     * @return Devuelve true si el usuario ha aceptado
+     */
     public boolean isAccepted() {
         return accepted;
     }

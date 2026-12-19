@@ -9,15 +9,24 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.List;
 /**
+ * Ventana con el plan recomendado, en lista y en grafo
  * @author Ángel Espinosa Corrales
  *
  * */
 public class PlanDialog extends JDialog {
+    /** Panel principal del dialogo */
     private JPanel contentPane;
+    /** Boton para cerrar */
     private JButton buttonClose;
+    /** Tabla con el plan en orden */
     private JTable planTable;
+    /** Pestañas de lista y grafo */
     private JTabbedPane tabs;
 
+    /**
+     * Crea el dialogo modal
+     * @param owner Ventana sobre la que se abre
+     */
     public PlanDialog(Window owner) {
         super(owner, "Plan recomendado", ModalityType.APPLICATION_MODAL);
         setContentPane(contentPane);
@@ -25,6 +34,10 @@ public class PlanDialog extends JDialog {
         buttonClose.addActionListener(e -> dispose());
     }
 
+    /**
+     * Pone las filas del plan en la tabla
+     * @param filas Filas con posicion, mision, botin y estado
+     */
     public void setPlan(List<Object[]> filas) {
         DefaultTableModel model = new DefaultTableModel(
                 new String[]{"#", "Misión", "Botín", "Estado"}, 0) {
@@ -38,6 +51,9 @@ public class PlanDialog extends JDialog {
         planTable.getColumnModel().getColumn(0).setMaxWidth(40);
     }
 
+    /**
+     * Abre el dialogo centrado y sin pasar del tamaño de la pantalla
+     */
     public void open() {
         setMinimumSize(new Dimension(500, 300));
         pack();
@@ -48,6 +64,10 @@ public class PlanDialog extends JDialog {
         setVisible(true);
     }
 
+    /**
+     * Añade la pestaña con el grafo del plan
+     * @param graph Panel con el grafo
+     */
     public void setGraph(PlanGraphXPanel graph) {
         tabs.setTitleAt(0, "Lista");
         tabs.addTab("Grafo", graph);
