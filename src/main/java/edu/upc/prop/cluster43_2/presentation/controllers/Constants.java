@@ -12,6 +12,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
+ * Constantes y utilidades compartidas por la capa de presentación.
+ *
  * @author Wanghan Marc Cui
  */
 public class Constants {
@@ -19,7 +21,6 @@ public class Constants {
     // ============================= ENUMS =============================
     /**
      * Texto de cada rol en el formulario.
-     * TODO: sacar estos textos del fichero de idioma.
      */
     public static final Map<String, String> ROLE_TEXT = Map.of(
             "DRIVER", "Conductor",
@@ -30,7 +31,6 @@ public class Constants {
 
     /**
      * Texto que se muestra en la tabla.
-     * TODO: Aqui se podra poner segun idioma.
      */
     public static final Map<String, String> STATUS_TEXT = Map.of(
             "AVAILABLE", "Disponible",
@@ -59,15 +59,14 @@ public class Constants {
 
     /**
      * Crea el formato de los numeros: sin separador de miles y con '.' para los decimales
-     * TODO : formato de numeros depende del idioma ?? español 12,99 ingles 12.99
      */
     public static DecimalFormat createNumberFormat() {
         return new DecimalFormat(NUMBER_PATTERN, DecimalFormatSymbols.getInstance(Locale.ROOT));
     }
 
     /**
-     * Renderer para las columnas de fechas: alinea a la derecha y muestra los numeros
-     * sin notacion cientifica (7.0E7 ????).
+     * Renderer para las columnas de fechas: alinea a la izquierda y muestra las fechas con el
+     * formato DATE_TIME. Si el valor no es una fecha, muestra EMPTY_VALUE}.
      */
     public static DefaultTableCellRenderer createDateRenderer() {
         DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
@@ -100,8 +99,8 @@ public class Constants {
     /**
      * Tamaño y valores por defecto de los labels.
      */
-    public static float SECTION_HEADER_SIZE = 15f;
-    public static float TITLE_SIZE = 22f;
+    public static final float SECTION_HEADER_SIZE = 15f;
+    public static final float TITLE_SIZE = 22f;
     public static String EMPTY_VALUE = "—";
 
     // ============================= TIME ==============================

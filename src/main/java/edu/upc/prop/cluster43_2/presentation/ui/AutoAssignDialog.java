@@ -6,6 +6,7 @@ import com.intellij.uiDesigner.core.Spacer;
 import edu.upc.prop.cluster43_2.presentation.controllers.Constants;
 
 import javax.swing.*;
+import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.awt.event.*;
@@ -16,33 +17,58 @@ import java.util.Map;
 
 /**
  * Dialogo para escoger las misiones, los secuaces y el algoritmo de la asignacion automatica
+ *
  * @author Ángel Espinosa Corrales
  *
  *
  */
 public class AutoAssignDialog extends JDialog {
-    /** Panel principal del dialogo */
+    /**
+     * Panel principal del dialogo
+     */
     private JPanel contentPane;
-    /** Boton para aceptar */
+    /**
+     * Boton para aceptar
+     */
     private JButton buttonOK;
-    /** Boton para cancelar */
+    /**
+     * Boton para cancelar
+     */
     private JButton buttonCancel;
-    /** Tabla de misiones con casilla para marcar */
+    /**
+     * Tabla de misiones con casilla para marcar
+     */
     private JTable missionTable;
-    /** Tabla de secuaces con casilla para marcar */
+    /**
+     * Tabla de secuaces con casilla para marcar
+     */
     private JTable henchmenTable;
-    /** Casilla para mostrar tambien las misiones fallidas */
+    /**
+     * Casilla para mostrar tambien las misiones fallidas
+     */
     private JCheckBox includeFailedCheck;
-    /** Selector de algoritmo */
+    /**
+     * Selector de algoritmo
+     */
     private JComboBox strategyCombo;
-    /** Indica si se ha aceptado el dialogo */
+    private JLabel MisionLbl;
+    private JLabel HenchmanLbl;
+    /**
+     * Indica si se ha aceptado el dialogo
+     */
     private boolean accepted = false;
-    /** Todas las misiones recibidas, se filtran segun includeFailedCheck */
+    /**
+     * Todas las misiones recibidas, se filtran segun includeFailedCheck
+     */
     private List<Map<String, String>> allMissions = new ArrayList<>();
 
-    /** Modelo de la tabla de misiones */
+    /**
+     * Modelo de la tabla de misiones
+     */
     private final DefaultTableModel missionModel = new CheckModel("", "Misión", "Botín", "Estado");
-    /** Modelo de la tabla de secuaces */
+    /**
+     * Modelo de la tabla de secuaces
+     */
     private final DefaultTableModel henchmenModel = new CheckModel("", "Secuaz", "Rol");
 
     /**
@@ -66,12 +92,15 @@ public class AutoAssignDialog extends JDialog {
 
     /**
      * Crea el dialogo modal
+     *
      * @param owner Ventana sobre la que se abre
      */
     public AutoAssignDialog(Window owner) {
         super(owner, "Asignación automática", ModalityType.APPLICATION_MODAL);
         setContentPane(contentPane);
         getRootPane().setDefaultButton(buttonOK);
+        MisionLbl.setFont(MisionLbl.getFont().deriveFont(Font.BOLD));
+        HenchmanLbl.setFont(HenchmanLbl.getFont().deriveFont(Font.BOLD));
         missionTable.setModel(missionModel);
         henchmenTable.setModel(henchmenModel);
         includeFailedCheck.addActionListener(e -> fillMissions());
@@ -127,6 +156,7 @@ public class AutoAssignDialog extends JDialog {
 
     /**
      * Pone las misiones que se pueden escoger, todas marcadas
+     *
      * @param missions Informacion de las misiones
      */
     public void setMissions(List<Map<String, String>> missions) {
@@ -151,6 +181,7 @@ public class AutoAssignDialog extends JDialog {
 
     /**
      * Pone los secuaces que se pueden escoger, todos marcados
+     *
      * @param henchmen Informacion de los secuaces
      */
     public void setHenchmen(List<Map<String, String>> henchmen) {
@@ -162,6 +193,7 @@ public class AutoAssignDialog extends JDialog {
 
     /**
      * Pone los algoritmos que se pueden escoger
+     *
      * @param strategies Nombres de los algoritmos
      */
     public void setStrategy(List<String> strategies) {
@@ -189,10 +221,13 @@ public class AutoAssignDialog extends JDialog {
     /**
      * @return Devuelve el indice del algoritmo escogido
      */
-    public int getSelectedStrategy(){return strategyCombo.getSelectedIndex();}
+    public int getSelectedStrategy() {
+        return strategyCombo.getSelectedIndex();
+    }
 
     /**
      * Nombres de las filas marcadas
+     *
      * @param m Modelo de la tabla
      * @return Devuelve el nombre de cada fila marcada
      */
@@ -204,6 +239,7 @@ public class AutoAssignDialog extends JDialog {
         }
         return res;
     }
+
     /**
      * Abre el dialogo centrado, se queda bloqueado hasta que se cierra
      */
@@ -257,12 +293,12 @@ public class AutoAssignDialog extends JDialog {
         final JPanel panel4 = new JPanel();
         panel4.setLayout(new GridLayoutManager(2, 2, new Insets(0, 0, 0, 0), -1, -1));
         panel3.add(panel4, new GridConstraints(1, 0, 1, 2, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
-        final JLabel label1 = new JLabel();
-        label1.setText("Misiones lanzables");
-        panel4.add(label1, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 1, false));
-        final JLabel label2 = new JLabel();
-        label2.setText("Secuaces disponibles");
-        panel4.add(label2, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        MisionLbl = new JLabel();
+        MisionLbl.setText("Misiones lanzables");
+        panel4.add(MisionLbl, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 1, false));
+        HenchmanLbl = new JLabel();
+        HenchmanLbl.setText("Secuaces disponibles");
+        panel4.add(HenchmanLbl, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JScrollPane scrollPane1 = new JScrollPane();
         panel4.add(scrollPane1, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
         missionTable = new JTable();
@@ -273,15 +309,17 @@ public class AutoAssignDialog extends JDialog {
         scrollPane2.setViewportView(henchmenTable);
         final JPanel panel5 = new JPanel();
         panel5.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
-        panel3.add(panel5, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_NORTH, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, 1, null, null, null, 0, false));
+        panel3.add(panel5, new GridConstraints(0, 0, 1, 2, GridConstraints.ANCHOR_NORTH, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, 1, null, null, null, 0, false));
+        panel5.setBorder(BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(), "Opciones Algoritmo", TitledBorder.DEFAULT_JUSTIFICATION, TitledBorder.DEFAULT_POSITION, null, null));
         includeFailedCheck = new JCheckBox();
+        includeFailedCheck.setSelected(true);
         includeFailedCheck.setText("Incluir Misiones Fallidas");
         panel5.add(includeFailedCheck, new GridConstraints(0, 2, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         strategyCombo = new JComboBox();
         panel5.add(strategyCombo, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        final JLabel label3 = new JLabel();
-        label3.setText("Algoritmo:");
-        panel5.add(label3, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final JLabel label1 = new JLabel();
+        label1.setText("Estrategia");
+        panel5.add(label1, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
     }
 
     /**

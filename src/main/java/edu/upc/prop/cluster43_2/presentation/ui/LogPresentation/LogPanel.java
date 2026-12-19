@@ -26,6 +26,8 @@ import java.util.regex.Pattern;
 import static edu.upc.prop.cluster43_2.presentation.controllers.Constants.*;
 
 /**
+ * Panel del historial: tabla de rondas con filtros por misión, secuaz y fechas.
+ *
  * @author Wanghan Marc Cui
  */
 public class LogPanel {
@@ -79,6 +81,9 @@ public class LogPanel {
     // Constructor
     // ===============================================================
 
+    /**
+     * Crea el panel y configura la tabla y los filtros.
+     */
     public LogPanel() {
         $$$setupUI$$$();
         initComponents();
@@ -225,10 +230,20 @@ public class LogPanel {
     // ===============================================================
     // Métodos públicos
     // ===============================================================
+    /**
+     * Define la acción al hacer doble clic en una ronda.
+     *
+     * @param handler acción que recibe el número de la ronda
+     */
     public void setOnShowRoundDetails(Consumer<Integer> handler) {
         this.onShowRoundDetails = handler;
     }
 
+    /**
+     * Muestra las rondas y reinicia el filtro de fechas.
+     *
+     * @param info datos de cada ronda
+     */
     public void setRounds(List<Map<String, String>> info) {
         model.setRowCount(0);
         for (Map<String, String> r : info) {

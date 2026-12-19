@@ -31,6 +31,8 @@ public class AssignDialog extends JDialog {
     private JComboBox<String> roleCombo;
     /** Nombres de los secuaces en el orden del selector */
     private final List<String> henchmenNames = new ArrayList<>();
+    private List<String> roleKeys = new ArrayList<>();
+
     /** Indica si se ha aceptado el dialogo */
     private boolean accepted = false;
 
@@ -92,7 +94,12 @@ public class AssignDialog extends JDialog {
      * @param roles Texto de los roles
      */
     public void setRoles(List<String> roles) {
-        roleCombo.setModel(new DefaultComboBoxModel<>(roles.toArray(new String[0])));
+        roleKeys = new ArrayList<>(roles);
+        String[] values = new String[roleKeys.size()];
+        for (int i = 0;i<roleKeys.size();i++){
+            values[i] = Constants.ROLE_TEXT.getOrDefault(roleKeys.get(i), roleKeys.get(i));
+        }
+        roleCombo.setModel(new DefaultComboBoxModel<>(values));
     }
 
     /**
@@ -136,7 +143,8 @@ public class AssignDialog extends JDialog {
      * @return Devuelve el rol elegido
      */
     public String getRole() {
-        return (String) roleCombo.getSelectedItem();
+        int i = roleCombo.getSelectedIndex();
+        return i < 0 ? null : roleKeys.get(i);
     }
 
     {

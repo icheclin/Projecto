@@ -15,6 +15,8 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
+ * Panel del dashboard: resumen del sistema, próximo golpe recomendado y rankings.
+ *
  * @author Wanghan Marc Cui
  */
 public class DashboardPanel {
@@ -55,6 +57,9 @@ public class DashboardPanel {
     // ===============================================================
     // Constructor
     // ===============================================================
+    /**
+     * Crea el panel con el resumen vacío y los rankings.
+     */
     public DashboardPanel() {
         $$$setupUI$$$();
         initComponents();
@@ -132,8 +137,8 @@ public class DashboardPanel {
                 .build();
 
         operativesRanking = RankingPanel.builder()
-                .columns("Secuaz", "Participaciones")
-                .keys("name", "participations")
+                .columns("Secuaz", "Misiones")
+                .keys("name", "missions")
                 .highlight(3, RankingPanel.Highlight.BOLD, RankingPanel.Highlight.SEPARATOR, RankingPanel.Highlight.BACKGROUND)
                 .build();
 
@@ -184,6 +189,13 @@ public class DashboardPanel {
     // Métodos públicos
     // ===============================================================
     // =========================== Resumen ===========================
+    /**
+     * Muestra el balance.
+     *
+     * @param obtainedLoot botín obtenido
+     * @param lootAtStake botín en juego
+     * @param successRate tasa de éxito entre 0 y 1, o null si no hay intentos
+     */
     public void updateBalanceSummary(
             double obtainedLoot,
             double lootAtStake,
@@ -194,6 +206,9 @@ public class DashboardPanel {
         successRateValue.setText(formatPercent(successRate));
     }
 
+    /**
+     * Muestra el número de misiones de cada estado.
+     */
     public void updateMissionSummary(
             int available,
             int blocked,
@@ -206,6 +221,9 @@ public class DashboardPanel {
         completedValue.setText(formatNumber(completed));
     }
 
+    /**
+     * Muestra las rondas y los intentos realizados.
+     */
     public void updateHeistSummary(
             int rounds,
             int attempts
@@ -214,6 +232,9 @@ public class DashboardPanel {
         attemptsValue.setText(formatNumber(attempts));
     }
 
+    /**
+     * Muestra los secuaces activos, en total y por rol.
+     */
     public void updateHenchmanSummary(
             int total,
             int driver,
@@ -230,34 +251,62 @@ public class DashboardPanel {
         negotiatorValue.setText(formatNumber(negotiator));
     }
 
+    /**
+     * Muestra el próximo golpe recomendado.
+     *
+     * @param recommended nombre de la misión, o null si no hay
+     */
     public void updateNextHeist(String recommended) {
         nextHeistLabel.setText(Objects.requireNonNullElse(recommended, Constants.EMPTY_VALUE));
     }
 
+    /**
+     * Define la acción al cambiar el número de entradas de los rankings.
+     *
+     * @param handler acción que recibe el nuevo número
+     */
     public void setOnShowAmountChange(Consumer<Integer> handler) {
         this.onShowAmountChange = handler;
     }
 
+    /**
+     * @return número de entradas seleccionado
+     */
     public int getShowAmount() {
         return showAmountComboBox.getItemAt(showAmountComboBox.getSelectedIndex());
     }
 
     // =========================== Rankings ==========================
+    /**
+     * Muestra el ranking de puntos calientes.
+     *
+     * @param input datos de cada misión, con claves name y failures
+     */
     public void setHotspots(List<Map<String, String>> input) {
         hotspotsRanking.setEntries(input);
     }
 
+    /**
+     * Muestra el ranking de golpes históricos.
+     *
+     * @param input datos de cada misión, con claves name y loot
+     */
     public void setHistoricHits(List<Map<String, String>> input) {
         historicHitsRanking.setEntries(input);
     }
 
+    /**
+     * Muestra el ranking de operativos.
+     *
+     * @param input datos de cada secuaz, con claves name y missions
+     */
     public void setOperatives(List<Map<String, String>> input) {
         operativesRanking.setEntries(input);
     }
 
     // ============================ Otros  ===========================
     /**
-     * Devuelve el panel raiz para anadirlo a la ventana principal.
+     * Devuelve el panel raiz para añadirlo a la ventana principal.
      */
     public JPanel getRoot() {
         return root;

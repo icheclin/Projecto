@@ -9,6 +9,8 @@ import javax.swing.*;
 
 
 /**
+ * Controlador de presentación del historial.
+ *
  * @author Wanghan Marc Cui
  */
 public class LogPresentationController {
@@ -18,6 +20,9 @@ public class LogPresentationController {
     // ===============================================================
     // Constructor
     // ===============================================================
+    /**
+     * @param domainCtrl controlador de dominio
+     */
     public LogPresentationController(DomainController domainCtrl) {
         this.domainCtrl = domainCtrl;
         this.view = new LogPanel();
@@ -27,6 +32,11 @@ public class LogPresentationController {
     // ===============================================================
     // Métodos privados
     // ===============================================================
+    /**
+     * Abre el detalle de una ronda.
+     *
+     * @param number número de la ronda
+     */
     private void showRoundDetails(int number) {
         RoundDetailDialog dialog = new RoundDetailDialog(SwingUtilities.getWindowAncestor(view.getRoot()));
         dialog.setRound(domainCtrl.getRoundInfo(number));
@@ -38,6 +48,9 @@ public class LogPresentationController {
     // ===============================================================
     // Métodos públicos
     // ===============================================================
+    /**
+     * Recarga la tabla con todas las rondas.
+     */
     public void listRounds() {
         view.setRounds(domainCtrl.getHistory());
     }
@@ -45,6 +58,9 @@ public class LogPresentationController {
     // ===============================================================
     //                            Getters
     // ===============================================================
+    /**
+     * @return panel del historial
+     */
     public JComponent getPanel() {
         return view.getRoot();
     }

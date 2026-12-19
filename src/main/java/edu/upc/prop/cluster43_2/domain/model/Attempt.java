@@ -50,7 +50,7 @@ public class Attempt {
      * Constructor completo de attempt.
      *
      * @param mission misión de la cual se hace el intento.
-     * @param attemptNumber numero del intento.
+     * @param attemptNumber numero del intento, empezando por 1.
      * @param status estado del intento, del tipo AttemptStatus.
      * @param assignments asignaciones realizadas del intento, debe ser completa si status no es Pending.
      * @param isSuccessful booleano que indica si el intento és exitoso.
@@ -75,7 +75,7 @@ public class Attempt {
         Objects.requireNonNull(status, "Attempt's status can't be null.");
         Objects.requireNonNull(assignments, "Attempt's assignments can't be null.");
         if (status != AttemptStatus.PENDING) Objects.requireNonNull(timeStamp, "Resolved attempt's timeStamp can't be null.");
-        if (attemptNumber < 0) throw new InvalidDataException("Attempt's number can't be negative.");
+        if (attemptNumber < 1) throw new InvalidDataException("Attempt's number must be at least 1.");
         if (!Double.isFinite(loot) || loot < 0) throw new InvalidDataException("Attempt's loot can't be negative or infinite.");
         if (!Double.isFinite(donShare) || donShare < 0) throw new InvalidDataException("Attempt's donShare can't be negative or infinite.");
 
@@ -95,7 +95,7 @@ public class Attempt {
             Henchman h = Objects.requireNonNull(a.getKey(), "Assigned Henchman can't be null.");
             Role r = Objects.requireNonNull(a.getValue(), "Assigned Role can't be null.");
             if (remaining.getOrDefault(r, 0) <= 0)
-                throw new IllegalArgumentException("All roles " + r + " are already assigned or not required, select another role.");
+                throw new InvalidDataException("All roles " + r + " are already assigned or not required, select another role.");
             remaining.put(r, remaining.get(r)-1);
             assig.put(h,r);
         }
@@ -225,8 +225,9 @@ public class Attempt {
      * participaciones, suma las ganancias a cada secuaz y añade el intento a su misión.
      *
      * @param rng El randomizer que utilizamos para lanzar la moneda de si es exitoso o no.
+     * @param timeStamp fecha y hora en que se resuelve el intento.
      * @return true si tiene éxito, false en caso contrario.
-     * @throws NullPointerException si rng es null
+     * @throws NullPointerException si rng o timeStamp son null
      * @throws InvalidStateException si el intento no está PENDING, la asignación no está completa, la misión no es
      *                               lanzable o no es el siguiente intento a resolver de la misión
      * @throws InvalidDataException si el pago calculado para algún secuaz no es válido
@@ -286,58 +287,99 @@ public class Attempt {
     // GETTERS / SETTERS
     // ===================================================
 
+    /**
+     * @return número del intento, empezando por 1
+     */
     public int getAttemptNumber() { return this.attemptNumber; }
 
+    /**
+     * @return estado del intento
+     */
     public AttemptStatus getStatus() {
         return status;
     }
 
+    /**
+     * @return fecha y hora en que se resolvió
+     * @throws InvalidStateException si el intento está pendiente
+     */
     public LocalDateTime getTimeStamp() {
         if (this.status == AttemptStatus.PENDING)
             throw new InvalidStateException("El Attempt aun no se ha resuelto y se ha intentado obtener su timestamp.");
         return timeStamp;
     }
 
+    /**
+     * @return true si ha tenido éxito
+     * @throws InvalidStateException si el intento está pendiente
+     */
     public boolean getIsSuccessful() {
         if (this.status == AttemptStatus.PENDING)
             throw new InvalidStateException("El Attempt aun no se ha resuelto y se ha intentado obtener isSuccessful.");
         return this.isSuccessful;
     }
 
+    /**
+     * @return botín obtenido
+     * @throws InvalidStateException si el intento está pendiente
+     */
     public double getLoot() {
         if (this.status == AttemptStatus.PENDING)
             throw new InvalidStateException("El Attempt aun no se ha resuelto y se ha intentado obtener loot.");
         return this.loot;
     }
 
+    /**
+     * @return parte del botín que se queda el Don
+     * @throws InvalidStateException si el intento está pendiente
+     */
     public double getDonShare() {
         if (this.status == AttemptStatus.PENDING)
             throw new InvalidStateException("El Attempt aun no se ha resuelto y se ha intentado obtener donShare.");
         return this.donShare;
     }
 
+    /**
+     * @return secuaces asignados
+     */
     public List<Henchman> getParticipants() {
         return assignments.keySet().stream().toList();
     }
 
+    /**
+     * @return asignaciones de cada secuaz a su rol, no modificable
+     */
     public Map<Henchman, Role> getAssignments() {
         return Collections.unmodifiableMap(assignments);
     }
 
+    /**
+     * @return plazas libres de cada rol, no modificable
+     */
     public Map<Role, Integer> getRemainingAssignments() {
         return Collections.unmodifiableMap(remainingAssignments);
     }
 
+    /**
+     * @return participaciones del intento, no modificable
+     * @throws InvalidStateException si el intento está pendiente
+     */
     public List<Participation> getParticipation() {
         if (this.status == AttemptStatus.PENDING)
             throw new InvalidStateException("El Attempt aun no se ha resuelto y se ha intentado obtener participation.");
         return Collections.unmodifiableList(participation);
     }
 
+    /**
+     * @return misión del intento
+     */
     public Mission getMission() {
         return mission;
     }
 
+    /**
+     * @return descripción del intento con sus asignaciones
+     */
     public String toString() {
         StringBuilder s= new StringBuilder();
         s.append("Attempt: Mission = ").append(mission.getName()).append(", Number = ").append(attemptNumber).append(", Status = ").append(status.toString()).append(", Assignments = {");

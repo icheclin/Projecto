@@ -20,6 +20,8 @@ import java.util.regex.Pattern;
 import static edu.upc.prop.cluster43_2.presentation.controllers.Constants.*;
 
 /**
+ * Diálogo con el detalle de una ronda: datos generales, intentos y participantes del intento seleccionado.
+ *
  * @author Wanghan Marc Cui
  */
 public class RoundDetailDialog extends JDialog {
@@ -89,6 +91,9 @@ public class RoundDetailDialog extends JDialog {
     // ===============================================================
     // Constructor
     // ===============================================================
+    /**
+     * @param owner ventana padre
+     */
     public RoundDetailDialog(Window owner) {
         super(owner, "Detalles de ronda", ModalityType.APPLICATION_MODAL);
         setContentPane(contentPane);
@@ -172,12 +177,20 @@ public class RoundDetailDialog extends JDialog {
     // ===============================================================
     // Métodos públicos
     // ===============================================================
+    /**
+     * Muestra el diálogo centrado sobre su ventana.
+     */
     public void open() {
         pack();
         setLocationRelativeTo(getOwner());
         setVisible(true);
     }
 
+    /**
+     * Muestra los datos generales de la ronda.
+     *
+     * @param info datos de la ronda
+     */
     public void setRound(Map<String, String> info) {
         roundValue.setText(info.get("number"));
         dateValue.setText(LocalDateTime.parse(info.get("timestamp")).format(DATE_TIME));
@@ -188,6 +201,11 @@ public class RoundDetailDialog extends JDialog {
     }
 
 
+    /**
+     * Muestra los intentos y selecciona el primero.
+     *
+     * @param attempts datos de cada intento
+     */
     public void setAttempts(List<Map<String, String>> attempts) {
         attemptModel.setRowCount(0);
         for (Map<String, String> a : attempts) {
@@ -203,15 +221,20 @@ public class RoundDetailDialog extends JDialog {
         if (attemptModel.getRowCount() > 0) attemptTable.setRowSelectionInterval(0, 0);
     }
 
+    /**
+     * Muestra los participantes.
+     *
+     * @param participations datos de cada participación
+     */
     public void setParticipation(List<Map<String, String>> participations) {
         participationModel.setRowCount(0);
         for (Map<String, String> p : participations) {
             participationModel.addRow(new Object[]{
-                p.get("missionname"),
-                p.get("henchman"),
-                ROLE_TEXT.get(p.get("role")),
-                Boolean.parseBoolean(p.get("specialist")) ? "Sí" : "No",
-                Double.parseDouble(p.get("payout"))
+                    p.get("missionname"),
+                    p.get("henchman"),
+                    ROLE_TEXT.get(p.get("role")),
+                    Boolean.parseBoolean(p.get("specialist")) ? "Sí" : "No",
+                    Double.parseDouble(p.get("payout"))
             });
         }
     }

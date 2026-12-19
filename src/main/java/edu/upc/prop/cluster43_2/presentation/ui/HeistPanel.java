@@ -6,6 +6,7 @@ import edu.upc.prop.cluster43_2.presentation.controllers.Constants;
 import edu.upc.prop.cluster43_2.presentation.controllers.HeistPresentationController;
 
 import javax.swing.*;
+import javax.swing.border.TitledBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.text.DecimalFormat;
@@ -14,12 +15,15 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
 /**
  * Panel de la pestaña de golpes: tabla de misiones lanzables, detalle con el equipo asignado
  * y botones de asignar, asignacion automatica, lanzar, descartar y plan recomendado
+ *
  * @author Ángel Espinosa Corrales
  *
- * */
+ *
+ */
 public class HeistPanel {
     private final HeistPresentationController ctrl;
     private JPanel root;
@@ -40,10 +44,14 @@ public class HeistPanel {
     private JTable missionTable;
     private JButton discardButton;
     private JPanel emptyMissionPanel;
+    private JLabel titleLabel;
+    private JScrollPane scrollAssignPane;
+    private JPanel misionInfoPanel;
     private DefaultTableModel tableModel;
 
     /**
      * Crea el panel
+     *
      * @param hpc Controlador de presentacion de golpes
      */
     public HeistPanel(HeistPresentationController hpc) {
@@ -75,6 +83,13 @@ public class HeistPanel {
      * Configura la tabla, los paneles de detalle y los listeners de los botones
      */
     private void initializeComponents() {
+        titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, Constants.TITLE_SIZE));
+        NameLbl.setFont(NameLbl.getFont().deriveFont(Font.BOLD));
+        BountyLbl.setFont(BountyLbl.getFont().deriveFont(Font.BOLD));
+        StatusLbl.setFont(StatusLbl.getFont().deriveFont(Font.BOLD));
+        TriesLbl.setFont(TriesLbl.getFont().deriveFont(Font.BOLD));
+        SuccessLbl.setFont(SuccessLbl.getFont().deriveFont(Font.BOLD));
+
         tableModel = new DefaultTableModel(
                 new String[]{"Estado", "Misión", "Botín", "Intentos", "Equipo"}, 0) {
             @Override
@@ -95,6 +110,10 @@ public class HeistPanel {
         missionTable.setModel(tableModel);
         missionTable.setAutoCreateRowSorter(true);
         missionTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        missionTable.setRowHeight(26);
+        missionTable.setFillsViewportHeight(true);
+        missionTable.getTableHeader().setReorderingAllowed(false);
+        missionTable.getColumnModel().getColumn(2).setCellRenderer(Constants.createNumberRenderer());
         missionTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) showDetail();
         });
@@ -161,13 +180,14 @@ public class HeistPanel {
 
         BountyLbl.setText(f.format(Double.parseDouble(m.get("loot"))));
         StatusLbl.setText(Constants.STATUS_TEXT.getOrDefault(m.get("status"), m.get("status")));
-        SuccessLbl.setText(String.format("%.1f %%", ctrl.getSuccessProbability(mision) * 100));
+        SuccessLbl.setText(f.format(ctrl.getSuccessProbability(mision) * 100) + " %");
         TriesLbl.setText(m.get("attempts"));
         refreshAssignments(m);
     }
 
     /**
      * Actualiza los roles que faltan y los secuaces asignados de la mision
+     *
      * @param m Informacion de la mision
      */
     private void refreshAssignments(Map<String, String> m) {
@@ -182,10 +202,23 @@ public class HeistPanel {
         }
 
         assignedPanel.removeAll();
+        scrollAssignPane.setVisible(false);
+        if (!asig.isEmpty())
+            scrollAssignPane.setVisible(true);
         for (Map<String, String> a : asig) {
             String secuaz = a.get("henchman");
             JPanel fila = new JPanel(new FlowLayout(FlowLayout.LEFT));
-            fila.add(new JLabel(secuaz + " — " + Constants.ROLE_TEXT.getOrDefault(a.get("role"), a.get("role")) + (a.get("specialist").equals("false") ? " (sustituto)" : "")));
+            JLabel rol = new JLabel(Constants.ROLE_TEXT.getOrDefault(a.get("role"), a.get("role")));
+            rol.setFont(rol.getFont().deriveFont(Font.BOLD));
+
+            fila.add(new JLabel(secuaz + " -"));
+            fila.add(rol);
+            if (a.get("specialist").equals("false")) {
+                JLabel sust = new JLabel("(sustituto)");
+                sust.setFont(sust.getFont().deriveFont(Font.BOLD));
+                fila.add(sust);
+            }
+
             JButton quitar = new JButton("Quitar");
             quitar.addActionListener(ev -> unasign(mision, secuaz));
             fila.add(quitar);
@@ -209,7 +242,7 @@ public class HeistPanel {
         List<String> roles = new ArrayList<>();
         Map<String, Integer> remainingRoles = ctrl.getRemainingRoles(mision);
         for (Map.Entry<String, Integer> role : remainingRoles.entrySet()) {
-            if (role.getValue() > 0) roles.add(Constants.ROLE_TEXT.getOrDefault(role.getKey(), role.getKey()));
+            if (role.getValue() > 0) roles.add(role.getKey());
         }
 
         if (roles.isEmpty()) {
@@ -241,6 +274,7 @@ public class HeistPanel {
 
     /**
      * Quita un secuaz de la mision
+     *
      * @param mision Nombre de la mision
      * @param secuaz Nombre del secuaz
      */
@@ -272,7 +306,15 @@ public class HeistPanel {
         if (!d.isAccepted()) return;
         ctrl.setStrategy(d.getSelectedStrategy());
         List<String> elegidas = d.getSelectedMissions();
-        List<Map<String,String>> woTeam;
+        int conEquipo = 0;
+        for (String m : elegidas) {
+            if (!ctrl.getAssignments(m).isEmpty()) conEquipo++;
+        }
+        if (conEquipo > 0) {
+            int r = JOptionPane.showConfirmDialog(root, "Se desasignarán los secuaces de " + conEquipo + " de las misiones elegidas y se volverán a asignar.\n¿Continuar?","Asignación automática", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (r != JOptionPane.YES_OPTION) return;
+        }
+        List<Map<String, String>> woTeam;
         try {
             woTeam = ctrl.proposeAutomatic(elegidas, d.getSelectedHenchmen());
         } catch (RuntimeException ex) {
@@ -287,18 +329,27 @@ public class HeistPanel {
 
     /**
      * Muestra las misiones que no se han podido asignar
+     *
      * @param missions Informacion de las misiones
      */
     private void showUnstaffed(List<Map<String, String>> missions) {
         DefaultTableModel model = new DefaultTableModel(
                 new String[]{"Misión", "Botín", "Fallo %"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
+            @Override
+            public boolean isCellEditable(int r, int c) {
+                return false;
+            }
         };
+
         NumberFormat nf = Constants.createNumberFormat();
         for (Map<String, String> m : missions) {
             model.addRow(new Object[]{m.get("name"), nf.format(Double.parseDouble(m.get("loot"))), m.get("failureProb")});
         }
         JTable table = new JTable(model);
+        table.setRowHeight(26);
+        table.setFillsViewportHeight(true);
+        table.getTableHeader().setReorderingAllowed(false);
+        table.getColumnModel().getColumn(2).setCellRenderer(Constants.createNumberRenderer());
         JScrollPane scroll = new JScrollPane(table);
         JOptionPane.showMessageDialog(root, new Object[]{"No se han asignado " + missions.size() + " misiones:", scroll}, "Aviso", JOptionPane.WARNING_MESSAGE);
     }
@@ -367,7 +418,7 @@ public class HeistPanel {
 
         PlanDialog dialog = new PlanDialog(SwingUtilities.getWindowAncestor(root));
         dialog.setPlan(filas);
-        dialog.setGraph(new PlanGraphXPanel(plan, porNombre,ctrl));
+        dialog.setGraph(new PlanGraphXPanel(plan, porNombre, ctrl));
         dialog.open();
     }
 
@@ -430,18 +481,19 @@ public class HeistPanel {
     private void $$$setupUI$$$() {
         root = new JPanel();
         root.setLayout(new GridLayoutManager(5, 1, new Insets(10, 10, 10, 10), -1, -1));
-        final JLabel label1 = new JLabel();
-        label1.setText("Planificador");
-        root.add(label1, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        titleLabel = new JLabel();
+        titleLabel.setText("Planificador");
+        root.add(titleLabel, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JPanel panel1 = new JPanel();
         panel1.setLayout(new FlowLayout(FlowLayout.CENTER, 5, 5));
         root.add(panel1, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_NORTH, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, 1, null, null, null, 0, false));
+        panel1.setBorder(BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(), null, TitledBorder.DEFAULT_JUSTIFICATION, TitledBorder.DEFAULT_POSITION, null, null));
         final JPanel panel2 = new JPanel();
         panel2.setLayout(new FlowLayout(FlowLayout.LEFT, 5, 5));
         panel1.add(panel2);
-        final JLabel label2 = new JLabel();
-        label2.setText("Criterio:");
-        panel2.add(label2);
+        final JLabel label1 = new JLabel();
+        label1.setText("Criterio");
+        panel2.add(label1);
         criterionCombo = new JComboBox();
         panel2.add(criterionCombo);
         final Spacer spacer1 = new Spacer();
@@ -461,27 +513,39 @@ public class HeistPanel {
         splitPane = new JSplitPane();
         root.add(splitPane, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, new Dimension(200, 200), null, 0, false));
         detailPanel = new JPanel();
-        detailPanel.setLayout(new GridLayoutManager(5, 1, new Insets(0, 0, 0, 0), -1, -1));
+        detailPanel.setLayout(new GridLayoutManager(4, 1, new Insets(0, 0, 0, 0), -1, -1));
         detailPanel.setEnabled(true);
         splitPane.setRightComponent(detailPanel);
+        scrollAssignPane = new JScrollPane();
+        detailPanel.add(scrollAssignPane, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+        scrollAssignPane.setBorder(BorderFactory.createTitledBorder(null, "Asignaciones", TitledBorder.DEFAULT_JUSTIFICATION, TitledBorder.DEFAULT_POSITION, null, null));
+        assignedPanel = new JPanel();
+        assignedPanel.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
+        scrollAssignPane.setViewportView(assignedPanel);
+        final Spacer spacer2 = new Spacer();
+        detailPanel.add(spacer2, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
+        misionInfoPanel = new JPanel();
+        misionInfoPanel.setLayout(new GridLayoutManager(2, 1, new Insets(0, 0, 0, 0), -1, -1));
+        detailPanel.add(misionInfoPanel, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        misionInfoPanel.setBorder(BorderFactory.createTitledBorder(null, "Información Misión", TitledBorder.DEFAULT_JUSTIFICATION, TitledBorder.DEFAULT_POSITION, null, null));
         final JPanel panel5 = new JPanel();
         panel5.setLayout(new GridLayoutManager(5, 2, new Insets(0, 0, 0, 0), -1, -1));
-        detailPanel.add(panel5, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        misionInfoPanel.add(panel5, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
+        final JLabel label2 = new JLabel();
+        label2.setText("Nombre");
+        panel5.add(label2, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JLabel label3 = new JLabel();
-        label3.setText("Nombre");
-        panel5.add(label3, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        label3.setText("Botín");
+        panel5.add(label3, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JLabel label4 = new JLabel();
-        label4.setText("Botín");
-        panel5.add(label4, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        label4.setText("Estado");
+        panel5.add(label4, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JLabel label5 = new JLabel();
-        label5.setText("Estado");
-        panel5.add(label5, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        label5.setText("Probabilidad exito");
+        panel5.add(label5, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         final JLabel label6 = new JLabel();
-        label6.setText("Probabilidad exito");
-        panel5.add(label6, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        final JLabel label7 = new JLabel();
-        label7.setText("Intentos");
-        panel5.add(label7, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        label6.setText("Intentos");
+        panel5.add(label6, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         SuccessLbl = new JLabel();
         SuccessLbl.setText("");
         panel5.add(SuccessLbl, new GridConstraints(3, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
@@ -499,21 +563,14 @@ public class HeistPanel {
         panel5.add(NameLbl, new GridConstraints(0, 1, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
         rolePanel = new JPanel();
         rolePanel.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
-        detailPanel.add(rolePanel, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
-        final JScrollPane scrollPane1 = new JScrollPane();
-        detailPanel.add(scrollPane1, new GridConstraints(3, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
-        assignedPanel = new JPanel();
-        assignedPanel.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
-        scrollPane1.setViewportView(assignedPanel);
+        misionInfoPanel.add(rolePanel, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_BOTH, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
         assignButton = new JButton();
         assignButton.setText("Asignar Secuaz");
-        detailPanel.add(assignButton, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
-        final Spacer spacer2 = new Spacer();
-        detailPanel.add(spacer2, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, 1, GridConstraints.SIZEPOLICY_WANT_GROW, null, null, null, 0, false));
-        final JScrollPane scrollPane2 = new JScrollPane();
-        splitPane.setLeftComponent(scrollPane2);
+        detailPanel.add(assignButton, new GridConstraints(1, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final JScrollPane scrollPane1 = new JScrollPane();
+        splitPane.setLeftComponent(scrollPane1);
         missionTable = new JTable();
-        scrollPane2.setViewportView(missionTable);
+        scrollPane1.setViewportView(missionTable);
         final JPanel panel6 = new JPanel();
         panel6.setLayout(new GridLayoutManager(1, 3, new Insets(0, 0, 0, 0), -1, -1));
         root.add(panel6, new GridConstraints(4, 0, 1, 1, GridConstraints.ANCHOR_NORTH, GridConstraints.FILL_HORIZONTAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, 1, null, null, null, 0, false));
@@ -529,9 +586,9 @@ public class HeistPanel {
         emptyMissionPanel = new JPanel();
         emptyMissionPanel.setLayout(new GridLayoutManager(1, 1, new Insets(0, 0, 0, 0), -1, -1));
         root.add(emptyMissionPanel, new GridConstraints(2, 0, 1, 1, GridConstraints.ANCHOR_CENTER, GridConstraints.FILL_VERTICAL, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, GridConstraints.SIZEPOLICY_CAN_SHRINK | GridConstraints.SIZEPOLICY_CAN_GROW, null, null, null, 0, false));
-        final JLabel label8 = new JLabel();
-        label8.setText("No hay misiones lanzables, crea algunas y luego vuelve aquí");
-        emptyMissionPanel.add(label8, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
+        final JLabel label7 = new JLabel();
+        label7.setText("No hay misiones lanzables, crea algunas y luego vuelve aquí");
+        emptyMissionPanel.add(label7, new GridConstraints(0, 0, 1, 1, GridConstraints.ANCHOR_WEST, GridConstraints.FILL_NONE, GridConstraints.SIZEPOLICY_FIXED, GridConstraints.SIZEPOLICY_FIXED, null, null, null, 0, false));
     }
 
     /**

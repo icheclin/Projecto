@@ -12,6 +12,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
+ * Ventana principal: barra de navegación y un panel por pestaña.
+ *
  * @author Wanghan Marc Cui
  */
 public class MainFrame extends JFrame {
@@ -24,6 +26,9 @@ public class MainFrame extends JFrame {
     // ===============================================================
     // Constructor
     // ===============================================================
+    /**
+     * Crea la ventana sin pestañas.
+     */
     public MainFrame() {
         super("Sistema de gestión criminal");
         $$$setupUI$$$();
@@ -70,9 +75,9 @@ public class MainFrame extends JFrame {
     }
 
     /**
-     * Muestra el panel con key key
+     * Muestra el panel con la clave key y marca su botón.
      *
-     * @param key nombre de la key del panel a mostrar.
+     * @param key clave del panel
      */
     public void show(String key) {
         String k = normalizeKey(key);
@@ -89,6 +94,9 @@ public class MainFrame extends JFrame {
         return key.trim().toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * @return panel raíz
+     */
     public JPanel getRoot() {
         return root;
     }
@@ -97,6 +105,11 @@ public class MainFrame extends JFrame {
     // ===============================================================
     // Listeners
     // ===============================================================
+    /**
+     * Ejecuta onClose al cerrar la ventana, en vez de salir directamente.
+     *
+     * @param onClose acción al cerrar
+     */
     public void setOnClose(Runnable onClose) {
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {

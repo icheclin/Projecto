@@ -1,8 +1,5 @@
 package edu.upc.prop.cluster43_2.domain.model;
 
-
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -37,14 +34,6 @@ public class Participation {
         this.playedRole = Objects.requireNonNull(r, "PlayedRole can't be null");
         this.inRole = h.isSpecialistIn(r);
         this.payout = Role.getShare(r)*attemptLoot;
-    }
-
-    public Participation(Attempt a, Participation p) {
-        this.attempt    = Objects.requireNonNull(a, "Attempt can't be null");
-        this.henchman   = p.henchman;
-        this.playedRole = p.playedRole;
-        this.inRole = p.inRole;
-        this.payout = p.payout;
     }
 
     // ===================================================

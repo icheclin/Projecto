@@ -58,8 +58,7 @@ public class PlanDialog extends JDialog {
         setMinimumSize(new Dimension(500, 300));
         pack();
         Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
-        setSize(Math.min(getWidth(), screen.width - 100),
-                Math.min(getHeight(), screen.height - 100));
+        setSize(screen.width / 2, screen.height / 2);
         setLocationRelativeTo(getOwner());
         setVisible(true);
     }

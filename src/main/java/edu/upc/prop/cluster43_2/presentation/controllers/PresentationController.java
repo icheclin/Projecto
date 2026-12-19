@@ -7,6 +7,9 @@ import javax.swing.*;
 
 
 /**
+ * Controlador principal de la capa de presentación.
+ * la navegación entre pestañas.
+ *
  * @author Wanghan Marc Cui
  */
 public class PresentationController {
@@ -22,6 +25,10 @@ public class PresentationController {
     // ===============================================================
     // Constructor
     // ===============================================================
+
+    /**
+     * Crea los controladores de presentación, la ventana principal y las pestañas.
+     */
     public PresentationController() {
         // 1. Inicializar controladores.
         this.domainCtrl = new DomainController();
@@ -54,6 +61,10 @@ public class PresentationController {
     // ===============================================================
     // Métodos públicos
     // ===============================================================
+
+    /**
+     * Carga los datos y muestra la ventana. Si la carga falla, muestra el error y cierra la aplicación.
+     */
     public void start() {
         try {
             domainCtrl.loadSystem();
@@ -67,32 +78,52 @@ public class PresentationController {
         view.setVisible(true);
     }
 
+    /**
+     * Muestra la pestaña del planificador y la actualiza.
+     */
     public void manageHeist() {
         if (!show("heist")) return;
         heistPresentationCtrl.update();
     }
 
+    /**
+     * Muestra la pestaña de misiones y la actualiza.
+     */
     public void manageMission() {
-        // TODO: recargar la tabla al entrar en la pestaña:
         if (!show("mission")) return;
         missionPresentationCtrl.listMissions();
     }
 
+    /**
+     * Muestra la pestaña de secuaces y la actualiza.
+     */
     public void manageHenchman() {
-        if (!show("Henchman")) return;
+        if (!show("henchman")) return;
         henchmanPresentationCtrl.listHenchmen();
     }
 
+    /**
+     * Muestra la pestaña de inicio y la actualiza.
+     */
     public void manageDashboard() {
         if (!show("dashboard")) return;
         dashboardPresentationCtrl.update();
     }
 
+    /**
+     * Muestra la pestaña del historial y la actualiza.
+     */
     public void manageLog() {
         if (!show("log")) return;
         logPresentationController.listRounds();
     }
 
+    /**
+     * Cambia de pestaña. Si se sale del planificador con asignaciones sin lanzar, pide confirmación y las descarta.
+     *
+     * @param card pestaña a mostrar
+     * @return false si el usuario cancela el cambio
+     */
     private boolean show(String card) {
         boolean leavingHeist = "heist".equals(currentCard) && !"heist".equals(card);
 
@@ -110,6 +141,9 @@ public class PresentationController {
         return true;
     }
 
+    /**
+     * Guarda los datos y cierra la aplicación. Si no se puede guardar, pregunta si salir sin guardar.
+     */
     public void close() {
         try {
             domainCtrl.saveSystem();

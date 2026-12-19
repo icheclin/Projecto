@@ -12,6 +12,14 @@ public enum AttemptStatus {
     SUCCEEDED,
     FAILED;
 
+    /**
+     * Convierte un texto en inglés o en castellano en un estado, sin distinguir mayúsculas.
+     *
+     * @param status texto a convertir
+     * @return el estado
+     * @throws NullPointerException si status es null
+     * @throws InvalidDataException si el texto no es un estado
+     */
     public static AttemptStatus parse(String status) {
         if (status == null) throw new NullPointerException("AttemptStatus can't be null.");
 

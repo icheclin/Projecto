@@ -71,7 +71,7 @@ public class DomainController {
         for (Mission m : mc.getLaunchable(includeFailed)) res.add(mc.getMissionInfo(m.getName()));
         return res;
     }
-//
+    //
     public Map<String, String> getMissionInfo(String name) {
         return mc.getMissionInfo(name);
     }
@@ -221,6 +221,16 @@ public class DomainController {
         return res;
     }
 
+    // ===============================================================
+    //  Rondas e intentos
+    // ===============================================================
+
+    /**
+     * Devuelve los datos de todas las rondas lanzadas, en orden cronológico.
+     * Claves: number, timestamp, attempts, succeeded, loot, donshare, missions y henchmans.
+     *
+     * @return lista con los datos de cada ronda
+     */
     public List<Map<String, String>> getHistory(){
         List<Map<String, String>> result = new ArrayList<>();
         for (Round r : hc.getHistory()) result.add(getRoundInfo(r));
@@ -228,6 +238,13 @@ public class DomainController {
     }
 
 
+    /**
+     * Devuelve los datos de una ronda, con las mismas claves que getHistory.
+     *
+     * @param number número de la ronda, empezando por 1
+     * @return datos de la ronda
+     * @throws NotFoundException si no existe la ronda
+     */
     public Map<String, String> getRoundInfo(int number) {
         return getRoundInfo(hc.getRound(number));
     }
@@ -258,6 +275,14 @@ public class DomainController {
         return info;
     }
 
+    /**
+     * Devuelve los intentos de una ronda.
+     * Claves: missionname, number, status, loot, donshare, successrate y timestamp.
+     *
+     * @param number número de la ronda, empezando por 1
+     * @return lista con los datos de cada intento
+     * @throws NotFoundException si no existe la ronda
+     */
     public List<Map<String, String>> getRoundAttempts(int number) {
         return getRoundAttempts(hc.getRound(number));
     }
@@ -268,6 +293,14 @@ public class DomainController {
         return info;
     }
 
+    /**
+     * Devuelve las participaciones de los intentos de una ronda, con las mismas claves que
+     * getHenchmanParticipations.
+     *
+     * @param number número de la ronda, empezando por 1
+     * @return lista con los datos de cada participación
+     * @throws NotFoundException si no existe la ronda
+     */
     public List<Map<String, String>> getRoundParticipants(int number) {
         return getRoundParticipants(hc.getRound(number));
     }
@@ -291,23 +324,10 @@ public class DomainController {
         info.put("payout", Double.toString(p.getPayout()));
         return info;
     }
-    // Attempts:
-
-    public List<Map<String, String>> getAllAttempts() {
-        List<Map<String, String>> result = new ArrayList<>();
-        for (Attempt a : mc.getAllAttempts()) result.add(getAttemptInfo(a));
-        return result;
-    }
-
-    public List<Map<String, String>> getAllAttemptsByStatus(String status) {
-        List<Map<String, String>> result = new ArrayList<>();
-        for (Attempt a : mc.getAllAttemptsByStatus(status)) result.add(getAttemptInfo(a));
-        return result;
-    }
 
     /**
      * Devuelve los datos de un attempt:
-     * @return Un mapa con valores relevantes de attempt, Datos disponibles: missionname, number, status, loot, donshare, successrate.
+     * @return Un mapa con valores relevantes de attempt, Datos disponibles: missionname, number, status, loot, donshare, successrate, timestamp.
      */
     private static Map<String, String> getAttemptInfo(Attempt a) {
         Map<String, String> info = new LinkedHashMap<>();
@@ -322,12 +342,13 @@ public class DomainController {
     }
 
     /**
-     * Devuelve los intentos resueltos de una mision en orden cronologico.
+     * Devuelve los intentos resueltos de una misión, en orden cronológico.
+     * Claves: las de getRoundAttempts y round (número de la ronda).
      *
-     * @param name nombre de la mision
-     * @return lista con los datos
+     * @param name nombre de la misión
+     * @return lista con los datos de cada intento
      * @throws InvalidDataException si name es null
-     * @throws NotFoundException si no existe ninguna mision con ese nombre
+     * @throws NotFoundException si no existe la misión
      */
     public List<Map<String, String>> getMissionAttempts(String name) {
         Mission m = mc.getMission(name);
@@ -344,13 +365,14 @@ public class DomainController {
     }
 
     /**
-     * Devuelve el equipo que participo en un intento de una mision.
+     * Devuelve el equipo de un intento de una misión.
+     * Claves: henchman, role y specialist.
      *
-     * @param name nombre de la mision
-     * @param number numero del intento, empezando por 1
-     * @return por cada secuaz: {@code henchman}, {@code role} (rol que ejercio) y {@code specialist} true
-     * si es su especialidad
-     * @throws NotFoundException si no existe ninguna mision con ese nombre
+     * @param name nombre de la misión
+     * @param number número del intento, empezando por 1
+     * @return lista con los datos de cada secuaz
+     * @throws InvalidDataException si name es null o no existe el intento
+     * @throws NotFoundException si no existe la misión
      */
     public List<Map<String, String>> getMissionAttemptTeam(String name, int number) {
         List<Map<String, String>> res = new ArrayList<>();
@@ -546,4 +568,3 @@ public class DomainController {
         dc.load();
     }
 }
-
